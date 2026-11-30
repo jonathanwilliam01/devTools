@@ -189,11 +189,15 @@ kbd {
 .cor.custom:not(.ativa) {
   background-image: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
 }
-.cor.custom input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
+.cor.custom {
   cursor: pointer;
+}
+.cor.custom input {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
   padding: 0;
 }
 .chk-compacto {

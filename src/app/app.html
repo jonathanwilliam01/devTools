@@ -55,9 +55,9 @@
             @for (c of CORES_TEMA; track c.valor) {
               <button class="cor" [class.ativa]="cor() === c.valor" [style.background]="c[modo()]" [title]="c.valor" (click)="escolherTema(tema(), c.valor)"></button>
             }
-            <label class="cor custom" [class.ativa]="cor() === 'custom'" [style.background-color]="corCustom()" title="Cor personalizada">
-              <input type="color" [value]="corCustom()" (input)="escolherCustom($any($event.target).value)" />
-            </label>
+            <div class="cor custom" [class.ativa]="cor() === 'custom'" [style.background-color]="corCustom()" title="Cor personalizada" (click)="abrirCor(corIn)">
+              <input #corIn type="color" [value]="corCustom()" (input)="escolherCustom($any($event.target).value)" />
+            </div>
           </div>
           <label class="chk-compacto"><input type="checkbox" [checked]="compacto()" (change)="alternarCompacto()" /> Compacto</label>
         </div>

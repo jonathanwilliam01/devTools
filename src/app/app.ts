@@ -208,6 +208,14 @@ export class App {
     this.escolherTema(this.tema(), 'custom');
   }
 
+  abrirCor(input: HTMLInputElement) {
+    const r = input.parentElement!.getBoundingClientRect();
+    const x = Math.max(0, Math.min(r.left, window.innerWidth - 300));
+    input.style.left = `${x}px`;
+    input.style.top = `${r.bottom}px`;
+    input.showPicker();
+  }
+
   alternarCompacto() {
     this.compacto.update((v) => !v);
     this.aplicarTema();

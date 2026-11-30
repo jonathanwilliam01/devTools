@@ -12,6 +12,7 @@ export const NOVIDADES: Versao[] = [
     versao: '1.0.32',
     data: '2026-11-30',
     itens: [
+      { tipo: 'correcao', texto: 'Tema: seletor de cor personalizada abre dentro da tela, sem ficar cortado na borda direita.' },
       { tipo: 'novidade', texto: 'Instantâneos (Dados): uma cópia por dia dos últimos 14 dias guardada à parte no navegador, para restaurar ou baixar depois de um erro.' },
       { tipo: 'melhoria', texto: 'Aviso de backup aparece a cada 3 dias sem exportar (antes 7), quando o backup automático em pasta não está ligado.' },
       { tipo: 'novidade', texto: 'Notas: menu ⋯ com Versões anteriores (últimas 30 de cada nota, com o que mudou e restaurar), Copiar Markdown, Baixar .md e Imprimir/PDF. Ctrl+Z fora de campo desfaz a última alteração de nota.' },
