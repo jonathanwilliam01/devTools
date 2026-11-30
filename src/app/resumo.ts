@@ -74,3 +74,58 @@ export function resumoDaily(cards: Card[], tarefas: Tarefa[]) {
   const itens = itensResumo(cards, tarefas, (d) => d >= de && d <= ate, true);
   return { de, ate, itens, texto: textoResumo(itens, `Concluídos de ${diaBr(de)} a ${diaBr(ate)}`, lerObsDaily()) };
 }
+
+const msTarefa = (t: Tarefa) => (t.tempo ?? 0) + (t.inicio ? Date.now() - Date.parse(t.inicio) : 0);
+export const horasMin = (ms: number) => {
+  const min = Math.round(ms / 60000);
+  return min < 60 ? `${min}min` : `${Math.floor(min / 60)}h${String(min % 60).padStart(2, '0')}`;
+};
+
+// segunda-feira da semana de d
+export const inicioSemana = (d: string) => somaDias(d, -((diaSemana(d) + 6) % 7));
+
+// semana de seg a dom: concluídos, contagem por tipo e tempo em "Fazendo" por sistema
+export function resumoSemana(cards: Card[], tarefas: Tarefa[], ini: string) {
+  const fim = somaDias(ini, 6);
+  const dentro = (d: string) => d >= ini && d <= fim;
+  const itens = itensResumo(cards, tarefas, dentro, true);
+  const sistemaDe = new Map(cards.map((c) => [c.numero, c.sistema]));
+  const feitas = tarefas.filter((t) => t.status === 'done' && t.concluido && dentro(t.concluido));
+  const porSistema = new Map<string, { nome: string; qtd: number; ms: number }>();
+  const somar = (sistema: string, ms: number) => {
+    const nomes = sistema.split(',').map((s) => s.trim()).filter(Boolean);
+    for (const nome of nomes.length ? nomes : ['(sem sistema)']) {
+      const x = porSistema.get(nome) ?? { nome, qtd: 0, ms: 0 };
+      x.qtd++;
+      x.ms += ms;
+      porSistema.set(nome, x);
+    }
+  };
+  const comTarefa = new Set(feitas.map((t) => t.numeroCard).filter(Boolean));
+  feitas.forEach((t) => somar((t.numeroCard && sistemaDe.get(t.numeroCard)) || '', msTarefa(t)));
+  cards.filter((c) => dentro(c.data) && !comTarefa.has(c.numero)).forEach((c) => somar(c.sistema, 0));
+  const sistemas = [...porSistema.values()].sort((a, b) => b.ms - a.ms || b.qtd - a.qtd);
+  const maior = Math.max(1, ...sistemas.map((s) => s.ms || s.qtd));
+  const totalMs = feitas.reduce((s, t) => s + msTarefa(t), 0);
+  const cont = {
+    cards: cards.filter((c) => dentro(c.data)).length,
+    ajudas: feitas.filter((t) => t.tipo === 'ajuda').length,
+    outras: feitas.filter((t) => t.tipo === 'tarefa' || t.tipo === 'verificacao').length,
+  };
+  const titulo = `Semana de ${diaBr(ini)} a ${diaBr(fim)}`;
+  const texto = [
+    textoResumo(itens, titulo, false),
+    '',
+    `Cards: ${cont.cards} · Ajudas: ${cont.ajudas} · Tarefas: ${cont.outras} · Tempo registrado: ${horasMin(totalMs)}`,
+    ...(sistemas.length ? ['', 'Por sistema:', ...sistemas.map((s) => `- ${s.nome}: ${s.qtd}${s.ms ? ` · ${horasMin(s.ms)}` : ''}`)] : []),
+  ].join('\n');
+  return {
+    ini,
+    fim,
+    itens,
+    cont,
+    totalMs,
+    sistemas: sistemas.map((s) => ({ ...s, pct: Math.round(((s.ms || s.qtd) / maior) * 100) })),
+    texto,
+  };
+}

@@ -28,6 +28,12 @@ type Saida = 'json' | 'csv' | 'insert';
         </label>
         @if (saida() === 'insert') {
           <input class="ft-mono" [(ngModel)]="tabela" placeholder="TABELA" style="width: 180px" />
+          <label class="ft-chk" title="INSERT ... SELECT ... WHERE NOT EXISTS: rodar de novo não duplica">
+            <input type="checkbox" [(ngModel)]="idempotente" /> Idempotente
+          </label>
+          @if (idempotente()) {
+            <input class="ft-mono" [(ngModel)]="chaves" placeholder="coluna(s)-chave: id, codigo" style="width: 200px" />
+          }
         }
       </div>
       <div class="ft-duas">
@@ -66,6 +72,8 @@ export class Conversor {
   protected readonly saida = lembrado<Saida>('conversor.saida', 'json');
   protected readonly sep = lembrado<Sep | 'auto'>('conversor.sep', 'auto');
   protected readonly tabela = lembrado('conversor.tabela', '');
+  protected readonly idempotente = lembrado('conversor.idempotente', false);
+  protected readonly chaves = lembrado('conversor.chaves', '');
 
   protected readonly resultado = computed(() => {
     const t = this.texto().trim();
@@ -76,7 +84,7 @@ export class Conversor {
       const sep = this.sep() === 'auto' ? (json ? ';' : detectarSep(t.split('\n')[0])) : (this.sep() as Sep);
       const l = json ? jsonParaObjetos(t) : csvParaObjetos(t, sep);
       const saida =
-        this.saida() === 'json' ? JSON.stringify(l, null, 2) : this.saida() === 'csv' ? objetosParaCsv(l, sep) : objetosParaInsert(l, this.tabela().trim());
+        this.saida() === 'json' ? JSON.stringify(l, null, 2) : this.saida() === 'csv' ? objetosParaCsv(l, sep) : objetosParaInsert(l, this.tabela().trim(), this.idempotente() ? this.chaves().split(',').map((c) => c.trim()).filter(Boolean) : []);
       return { tipo, linhas: l.length, saida, erro: '' };
     } catch (e) {
       return { tipo, linhas: 0, saida: '', erro: (e as Error).message };

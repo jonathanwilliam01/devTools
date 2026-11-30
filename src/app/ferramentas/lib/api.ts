@@ -21,6 +21,8 @@ import { traduzir as _traduzir } from './tradutor';
 import { comparar, contar, itens, unicos } from './listas';
 import { consultarCnpj } from './cnpj';
 import { revisar } from './revisor';
+import { compararDdl } from './ddldiff';
+import { Parametro, sqlParametro } from './parametro';
 import { executar } from './receitas';
 import type { Passo } from '../../models';
 import { DadosPix, gerarPix as _gerarPix, lerPix } from './pix';
@@ -96,11 +98,13 @@ export const API = {
   formatarSql: (sql: string, o?: Partial<OpcoesSqlFmt>) => _formatarSql(sql, { caixa: 'maiuscula', indent: 2, ...o }),
   compactarSql: (sql: string) => compactarSql(sql),
   listaSql: (texto: string, o?: Partial<OpcoesSql>) => _listaSql(texto, { formato: 'in', aspas: 'auto', distintos: true, ...o }).sql,
-  insert: (texto: string, tabela = 'TABELA') => {
+  insert: (texto: string, tabela = 'TABELA', chaves: string[] = []) => {
     const t = texto.trim();
     const objs = /^[[{]/.test(t) ? jsonParaObjetos(t) : csvParaObjetos(t, detectarSep(t.split(/\r?\n/)[0]));
-    return objetosParaInsert(objs, tabela);
+    return objetosParaInsert(objs, tabela, chaves);
   },
+  compararDdl: (antes: string, depois: string) => compararDdl(antes, depois),
+  parametro: (p: Parametro) => sqlParametro(p),
   tabela: (texto: string, formato: FormatoGrade = 'markdown', cabecalho = true) => gerarTabela(lerGrade(texto), formato, cabecalho),
   formatarXml: (xml: string, minificar = false) => formatarXml(xml, minificar),
 

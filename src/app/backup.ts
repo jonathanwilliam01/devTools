@@ -1,6 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { Store } from './store';
-import { diasEntre, hoje } from './models';
+import { Dados, diasEntre, hoje } from './models';
 import { idbGet, idbSet } from './persist';
 
 type Estado = 'indisponivel' | 'desligado' | 'ativo' | 'reativar';
@@ -13,15 +13,26 @@ type Pasta = FileSystemDirectoryHandle & {
 
 const MODO = { mode: 'readwrite' };
 const MANTER_DIAS = 30;
+const DIAS_INSTANTANEO = 14;
 
-// Backup automático (Chrome/Edge/Vivaldi): grava devtools-backup-AAAA-MM-DD.json numa pasta escolhida
+export interface Instantaneo {
+  dia: string;
+  em: string;
+  dados: Dados;
+}
+
+// Backup automático:
+// - pasta (Chrome/Edge/Vivaldi fora de iframe): devtools-backup-AAAA-MM-DD.json
+// - instantâneo diário no IndexedDB (últimos 14 dias), sempre ligado
 @Injectable({ providedIn: 'root' })
 export class Backup {
   private readonly store = inject(Store);
   private pasta: Pasta | null = null;
   private timer?: ReturnType<typeof setTimeout>;
+  private timerInst?: ReturnType<typeof setTimeout>;
 
-  readonly suportado = 'showDirectoryPicker' in window;
+  // em iframe de outra origem (git-calm) o navegador recusa o seletor de pasta
+  readonly suportado = 'showDirectoryPicker' in window && window.parent === window;
   readonly estado = signal<Estado>(this.suportado ? 'desligado' : 'indisponivel');
   readonly nomePasta = signal('');
   readonly ultimo = signal(lerUltimo());
@@ -30,17 +41,35 @@ export class Backup {
     return u ? diasEntre(u.slice(0, 10), hoje()) : null;
   });
   readonly lembrete = computed(
-    () => this.estado() !== 'ativo' && (this.dias() ?? 99) >= 7 && this.store.cards().length + this.store.notas().length > 0,
+    () =>
+      this.estado() !== 'ativo' &&
+      (this.dias() ?? 99) >= 3 &&
+      this.store.cards().length + this.store.notas().length > 0,
   );
 
   constructor() {
     this.iniciar();
     effect(() => {
       this.store.snapshot();
+      clearTimeout(this.timerInst);
+      this.timerInst = setTimeout(() => this.instantaneo(), 5_000);
       if (this.estado() !== 'ativo') return;
       clearTimeout(this.timer);
       this.timer = setTimeout(() => this.gravar(), 10_000);
     });
+  }
+
+  private async instantaneo() {
+    const d = this.store.snapshot();
+    if (!d.cards.length && !d.notas.length && !d.tarefas.length) return;
+    const l = await this.instantaneos();
+    const novo: Instantaneo = { dia: hoje(), em: new Date().toISOString(), dados: d };
+    const resto = l.filter((x) => x.dia !== hoje() && diasEntre(x.dia, hoje()) <= DIAS_INSTANTANEO);
+    await idbSet('instantaneos', [novo, ...resto]).catch(() => {});
+  }
+
+  async instantaneos(): Promise<Instantaneo[]> {
+    return (await idbGet<Instantaneo[]>('instantaneos').catch(() => undefined)) ?? [];
   }
 
   private async iniciar() {

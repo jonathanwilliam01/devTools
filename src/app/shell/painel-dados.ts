@@ -2,10 +2,10 @@ import { Component, computed, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Store } from '../store';
 import { Ui } from '../ui';
-import { Backup } from '../backup';
+import { Backup, Instantaneo } from '../backup';
 import { Github } from '../github';
 import { Notificar } from '../notificar';
-import { ISSUE_URL, MENUS, hoje } from '../models';
+import { Dados, ISSUE_URL, MENUS, hoje } from '../models';
 import { Router } from '@angular/router';
 
 @Component({
@@ -59,8 +59,29 @@ import { Router } from '@angular/router';
               <button class="btn primario" (click)="backup.escolherPasta()">Escolher pasta</button>
             }
             @default {
-              <p>Este navegador não permite gravar em pasta. Use Chrome, Edge ou Vivaldi, ou exporte manualmente toda semana.</p>
+              <p class="sub">
+                {{ emIframe ? 'Dentro do git-calm o navegador não deixa gravar em pasta: abra o devTools em aba própria para ligar' : 'Este navegador não permite gravar em pasta (use Chrome, Edge ou Vivaldi)' }}.
+                Os instantâneos abaixo continuam valendo; exporte o JSON de vez em quando.
+              </p>
             }
+          }
+        </section>
+
+        <section>
+          <h3>Instantâneos neste navegador</h3>
+          <p class="sub">Uma cópia por dia, últimos 14 dias, guardada à parte (IndexedDB). Serve para voltar atrás depois de um erro; some se limpar os dados do site.</p>
+          @if (instantaneos().length) {
+            <div class="linha">
+              <select [(ngModel)]="instSel" name="instSel">
+                @for (i of instantaneos(); track i.dia) {
+                  <option [value]="i.dia">{{ i.dia.split('-').reverse().join('/') }} {{ i.em.slice(11, 16) }} · {{ i.dados.cards.length }} cards, {{ i.dados.notas.length }} notas, {{ i.dados.tarefas.length }} tarefas</option>
+                }
+              </select>
+              <button class="btn" (click)="restaurarInstantaneo()">Restaurar</button>
+              <button class="btn ghost" (click)="baixarInstantaneo()">Baixar</button>
+            </div>
+          } @else {
+            <p class="sub">Nenhum ainda.</p>
           }
         </section>
 
@@ -258,8 +279,36 @@ export class PainelDados {
   private readonly router = inject(Router);
   protected readonly kbLocal = computed(() => (JSON.stringify(this.store.snapshot()).length / 1024).toFixed(1));
 
+  protected readonly instantaneos = signal<Instantaneo[]>([]);
+  protected instSel = '';
+
   constructor() {
     navigator.storage?.persisted?.().then((p) => this.persistente.set(p));
+    this.backup.instantaneos().then((l) => {
+      this.instantaneos.set(l);
+      this.instSel = l[0]?.dia ?? '';
+    });
+  }
+
+  private restaurar(d: Partial<Dados>) {
+    const substituir = confirm('OK = substituir todos os dados atuais\nCancelar = mesclar com os dados atuais');
+    const aviso = this.store.importar(d, substituir);
+    if (aviso) alert(aviso);
+    this.ui.avisar('Restaurado');
+  }
+
+  private inst() {
+    return this.instantaneos().find((i) => i.dia === this.instSel);
+  }
+
+  restaurarInstantaneo() {
+    const i = this.inst();
+    if (i) this.restaurar(i.dados);
+  }
+
+  baixarInstantaneo() {
+    const i = this.inst();
+    if (i) this.ui.baixar(`devtools-${i.dia}.json`, JSON.stringify(i.dados, null, 2));
   }
 
   // escondeu a tela atual: volta para o início

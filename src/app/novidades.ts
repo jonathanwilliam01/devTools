@@ -9,6 +9,23 @@ export interface Versao {
 
 export const NOVIDADES: Versao[] = [
   {
+    versao: '1.0.32',
+    data: '2026-11-30',
+    itens: [
+      { tipo: 'novidade', texto: 'Instantâneos (Dados): uma cópia por dia dos últimos 14 dias guardada à parte no navegador, para restaurar ou baixar depois de um erro.' },
+      { tipo: 'melhoria', texto: 'Aviso de backup aparece a cada 3 dias sem exportar (antes 7), quando o backup automático em pasta não está ligado.' },
+      { tipo: 'novidade', texto: 'Notas: menu ⋯ com Versões anteriores (últimas 30 de cada nota, com o que mudou e restaurar), Copiar Markdown, Baixar .md e Imprimir/PDF. Ctrl+Z fora de campo desfaz a última alteração de nota.' },
+      { tipo: 'novidade', texto: 'Início: painel Resumo da semana com cards, ajudas, tarefas, tempo registrado por sistema e lista de concluídos; segunda e terça já abre na semana passada. ◀ ▶ navega e Copiar leva o texto.' },
+      { tipo: 'novidade', texto: 'Ferramentas › SQL: Comparar DDL (diferença entre dois CREATE TABLE/pg_dump e ALTER idempotente) e Parâmetro (INSERT idempotente de aac_parametros, um ou em lote).' },
+      { tipo: 'melhoria', texto: 'CSV ↔ JSON ↔ INSERT: opção Idempotente gera INSERT ... WHERE NOT EXISTS pelas colunas-chave.' },
+      { tipo: 'novidade', texto: 'Ferramentas: 🕘 Anteriores reabre as últimas 10 entradas de cada ferramenta; ➜ Enviar para manda o resultado (ou o texto selecionado) para outra ferramenta.' },
+      { tipo: 'novidade', texto: 'Tema: modo Auto (segue o sistema), cor personalizada (seletor de cor) e opção Compacto.' },
+      { tipo: 'melhoria', texto: 'Atalhos (?): lista completa por tela.' },
+      { tipo: 'melhoria', texto: 'Notas: duplo clique numa célula da tabela edita só a célula, no lugar. Enter confirma, Tab vai para a próxima, Esc cancela e clicar fora salva.' },
+      { tipo: 'melhoria', texto: 'Notas: duplo clique num bloco de texto edita só o bloco, no lugar (Ctrl+Enter ou clicar fora salva, Esc cancela). Bloco secreto continua abrindo a edição da nota; o botão Editar e o duplo clique no título também.' },
+    ],
+  },
+  {
     versao: '1.0.31',
     data: '2026-11-25',
     itens: [

@@ -14,12 +14,14 @@ import { gradeVazia, letraColuna, lerTsv, paraTsv } from './tabela';
 import { markdown } from '../markdown';
 import { prefSignal } from '../pref';
 import { LISTAS, Texto, Vistas } from '../vistas';
+import { Versao, imprimir, lerVersoes, notaHtml, notaMarkdown, resumoMudanca } from './versoes';
 
 @Component({
   selector: 'app-notas',
   imports: [FormsModule, NgTemplateOutlet, Preencher, Vistas],
   templateUrl: './notas.html',
   styleUrl: './notas.css',
+  host: { '(document:keydown)': 'teclaDesfazer($event)', '(document:click)': 'menuNota.set(null)' },
 })
 export class Notas {
   private readonly store = inject(Store);
@@ -43,6 +45,8 @@ export class Notas {
   // células das tabelas em edição, por id do bloco
   protected readonly grades = new Map<string, string[][]>();
   protected readonly letra = letraColuna;
+  // edição rápida no lugar: célula (i, j) ou bloco de texto (sem i)
+  protected readonly rapida = signal<{ bloco: string; i?: number; j?: number } | null>(null);
   // nota aberta pelo início
   protected readonly destaque = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('nota'));
 
@@ -79,6 +83,12 @@ export class Notas {
   protected readonly markdown = markdown;
   protected readonly selecionando = signal(false);
   protected readonly marcadas = signal(new Set<string>());
+  // menu "⋯" aberto (id da nota) e diálogo de versões
+  protected readonly menuNota = signal<string | null>(null);
+  protected readonly versoesDe = signal<Nota | null>(null);
+  protected readonly versoes = signal<Versao[]>([]);
+  protected readonly versaoSel = signal<Versao | null>(null);
+  protected readonly resumoMudanca = resumoMudanca;
 
   constructor() {
     afterNextRender(() => {
@@ -94,6 +104,7 @@ export class Notas {
         this.form.set(null);
         this.preencher.set(null);
         this.verLixeira.set(false);
+        this.versoesDe.set(null);
         if (!this.form() && !this.preencher()) this.selecionando.set(false);
       } else if (a === 'novo' && !this.form() && !this.preencher()) this.nova();
     });
@@ -229,6 +240,55 @@ export class Notas {
     if (!b.tabela || (b.secreto && !this.visiveis().has(b.id))) return null;
     const t = this.cofre.ler(b);
     return t === null ? null : lerTsv(t);
+  }
+
+  linhasBloco(b: Bloco) {
+    return Math.min(20, b.conteudo.split('\n').length + 1);
+  }
+
+  editandoCel(b: Bloco, i: number, j: number) {
+    const r = this.rapida();
+    return r?.bloco === b.id && r.i === i && r.j === j;
+  }
+
+  editandoBloco(b: Bloco) {
+    const r = this.rapida();
+    return r?.bloco === b.id && r.i === undefined;
+  }
+
+  // secreto cai no editor completo (precisa do cofre)
+  editarRapido(n: Nota, b: Bloco, i?: number, j?: number) {
+    if (b.secreto) return this.editar(n);
+    this.rapida.set({ bloco: b.id, i, j });
+    setTimeout(() => {
+      const el = document.querySelector<HTMLInputElement | HTMLTextAreaElement>('.rapida');
+      el?.focus();
+      el?.select();
+    });
+  }
+
+  cancelarRapida(e: Event) {
+    e.stopPropagation();
+    this.rapida.set(null);
+  }
+
+  // dir: 1/-1 confirma e vai para a célula seguinte/anterior (Tab)
+  confirmarRapida(n: Nota, b: Bloco, valor: string, dir = 0) {
+    const r = this.rapida();
+    if (!r) return;
+    this.rapida.set(null);
+    const g = lerTsv(b.conteudo);
+    const { i, j } = r;
+    let conteudo = valor;
+    if (i !== undefined && j !== undefined) {
+      conteudo = (g[i]?.[j] ?? '') === valor ? b.conteudo : paraTsv(g.map((l, x) => (x === i ? l.map((c, y) => (y === j ? valor : c)) : l)));
+    }
+    if (conteudo !== b.conteudo) {
+      this.store.salvarNota({ ...n, blocos: n.blocos.map((x) => (x.id === b.id ? { ...x, conteudo } : x)), atualizado: new Date().toISOString() });
+    }
+    if (!dir || i === undefined || j === undefined) return;
+    const k = i * g[0].length + j + dir;
+    if (k >= 0 && k < g.length * g[0].length) this.editarRapido(n, b, Math.floor(k / g[0].length), k % g[0].length);
   }
 
   copiarCelula(txt: string) {
@@ -372,12 +432,64 @@ export class Notas {
     this.ui.avisar(`${notas.length} nota(s) importada(s)`);
   }
 
+  // Ctrl+Z fora de campo desfaz a última alteração de nota
+  teclaDesfazer(e: KeyboardEvent) {
+    if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== 'z') return;
+    if (this.form() || (e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return;
+    e.preventDefault();
+    const n = this.store.desfazerNota();
+    this.ui.avisar(n ? `Desfeito em "${n.titulo}"` : 'Nada para desfazer');
+  }
+
+  async abrirVersoes(n: Nota) {
+    this.versoesDe.set(n);
+    this.versaoSel.set(null);
+    this.versoes.set(await lerVersoes(n.id));
+  }
+
+  // nota atual vira versão também (dá para voltar)
+  restaurarVersao(v: Versao) {
+    this.store.salvarNota({ ...v.nota, fixada: this.versoesDe()?.fixada ?? v.nota.fixada, atualizado: new Date().toISOString() });
+    this.versoesDe.set(null);
+    this.ui.avisar('Versão restaurada (Ctrl+Z desfaz)');
+  }
+
+  dataHora(iso: string) {
+    return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  }
+
+  // texto aberto do bloco para exportar; secreto só com confirmação
+  private leitor(n: Nota) {
+    const secretos = n.blocos.some((b) => b.secreto);
+    if (secretos && n.blocos.some((b) => b.secreto && this.cofre.ler(b) === null)) {
+      this.pedirCofre();
+      return null;
+    }
+    const incluir = secretos && confirm('Incluir os blocos secretos (vão abertos)?\nCancelar = exporta sem eles');
+    return (b: Bloco) => (b.secreto && !incluir ? null : this.cofre.ler(b));
+  }
+
+  exportarMd(n: Nota, baixar: boolean) {
+    const ler = this.leitor(n);
+    if (!ler) return;
+    const md = notaMarkdown(n, ler);
+    if (baixar) this.ui.baixar(`${nomeArquivo(n.titulo)}.md`, md, 'text/markdown');
+    else this.ui.copiar(md, 'Markdown copiado');
+  }
+
+  exportarPdf(n: Nota) {
+    const ler = this.leitor(n);
+    if (ler) imprimir(notaHtml(n, ler, markdown));
+  }
+
   moverBloco(f: Nota, i: number, d: number) {
     const j = i + d;
     if (j < 0 || j >= f.blocos.length) return;
     [f.blocos[i], f.blocos[j]] = [f.blocos[j], f.blocos[i]];
   }
 }
+
+const nomeArquivo = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'nota';
 
 const bloco = (): Bloco => ({ id: novoId(), label: '', conteudo: '' });
 

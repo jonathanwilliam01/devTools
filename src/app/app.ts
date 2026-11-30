@@ -37,6 +37,11 @@ export class App {
   protected readonly CORES_TEMA = CORES_TEMA;
   protected readonly tema = signal(lerTema());
   protected readonly cor = signal(lerPref('devtools:cor') ?? 'azul');
+  protected readonly corCustom = signal(lerPref('devtools:cor-custom') ?? '#e0a030');
+  protected readonly compacto = signal(lerPref('devtools:densidade') === 'compacta');
+  private readonly escuroSo = matchMedia('(prefers-color-scheme: dark)');
+  // modo efetivo (auto segue o sistema)
+  protected readonly modo = signal<'dark' | 'light'>('dark');
   protected readonly menuTema = signal(false);
   // abre sozinho na primeira carga de uma versão nova ou do dia, em qualquer tela
   protected readonly novidades = signal(pendentes(VERSAO.numero));
@@ -58,6 +63,7 @@ export class App {
   constructor() {
     this.aplicarLinkCompartilhado();
     this.aplicarTema();
+    this.escuroSo.addEventListener('change', () => this.aplicarTema());
     iniciarPonte();
     navigator.storage?.persist?.();
     this.ui.novidades.subscribe(() => this.abrirNovidades());
@@ -191,19 +197,36 @@ export class App {
     this.novidades.set([]);
   }
 
-  escolherTema(tema: Modo, cor: string) {
+  escolherTema(tema: Modo, cor = this.cor()) {
     this.tema.set(tema);
     this.cor.set(cor);
-    this.menuTema.set(false);
+    this.aplicarTema();
+  }
+
+  escolherCustom(hex: string) {
+    this.corCustom.set(hex);
+    this.escolherTema(this.tema(), 'custom');
+  }
+
+  alternarCompacto() {
+    this.compacto.update((v) => !v);
     this.aplicarTema();
   }
 
   private aplicarTema() {
-    document.documentElement.dataset['theme'] = this.tema();
-    document.documentElement.dataset['cor'] = this.cor();
+    const t = this.tema() === 'auto' ? (this.escuroSo.matches ? 'dark' : 'light') : (this.tema() as 'dark' | 'light');
+    this.modo.set(t);
+    const h = document.documentElement;
+    h.dataset['theme'] = t;
+    h.dataset['cor'] = this.cor();
+    h.dataset['densidade'] = this.compacto() ? 'compacta' : '';
+    if (this.cor() === 'custom') h.style.setProperty('--acento', this.corCustom());
+    else h.style.removeProperty('--acento');
     try {
       localStorage.setItem('devtools:tema', this.tema());
       localStorage.setItem('devtools:cor', this.cor());
+      localStorage.setItem('devtools:cor-custom', this.corCustom());
+      localStorage.setItem('devtools:densidade', this.compacto() ? 'compacta' : '');
     } catch {}
   }
 
@@ -241,11 +264,12 @@ const STATUS_QUADRO: [string, Status][] = [
 
 const REPO_DEVTOOLS = 'https://github.com/jonathanwilliam01/devTools';
 
-type Modo = 'dark' | 'light';
+type Modo = 'dark' | 'light' | 'auto';
 
 const MODOS: { valor: Modo; label: string }[] = [
   { valor: 'dark', label: 'Escuro' },
   { valor: 'light', label: 'Claro' },
+  { valor: 'auto', label: 'Auto' },
 ];
 
 // mesmos tons de --acento do styles.css
@@ -270,6 +294,5 @@ function lerPref(chave: string) {
 
 function lerTema(): Modo {
   const t = lerPref('devtools:tema');
-  if (t === 'dark' || t === 'light') return t;
-  return matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  return t === 'dark' || t === 'light' ? t : 'auto';
 }

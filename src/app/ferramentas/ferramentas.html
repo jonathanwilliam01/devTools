@@ -69,12 +69,43 @@
           {{ favoritas().includes(atual().id) ? '★' : '☆' }}
         </button>
         @if (!favoritas().includes(atual().id)) {
-          <button type="button" class="btn mini ghost ferr-reset ferr-ocultar" (click)="alternarOculta(atual().id)"
+          <button type="button" class="btn mini ghost ferr-ocultar" (click)="alternarOculta(atual().id)"
             [title]="ocultas().includes(atual().id) ? 'Volta a aparecer no menu' : 'Tira do menu; continua no Ctrl+K, na busca e na colagem'">
             {{ ocultas().includes(atual().id) ? '◉ Mostrar no menu' : '⊘ Esconder do menu' }}
           </button>
         }
-        <button type="button" class="btn mini ghost ferr-reset" (click)="resetar()" title="Limpa o que foi digitado nesta ferramenta">↺ Limpar</button>
+        <span class="ferr-acoes">
+          <span class="ferr-menu-wrap">
+            <button type="button" class="btn mini ghost" (click)="$event.stopPropagation(); abrirHistorico()" title="Entradas anteriores desta ferramenta">🕘 Anteriores</button>
+            @if (menuHist()) {
+              <div class="menu ferr-pop" (click)="$event.stopPropagation()">
+                @for (e of entradas(); track e.em) {
+                  <button (click)="usarEntrada(e)" [title]="e.previa">
+                    <small>{{ quando(e.em) }}</small>
+                    <span class="ferr-pop-txt">{{ e.previa }}</span>
+                  </button>
+                } @empty {
+                  <span class="ferr-pop-vazio">Nada ainda. A entrada fica guardada ao trocar de ferramenta ou limpar.</span>
+                }
+              </div>
+            }
+          </span>
+          <span class="ferr-menu-wrap">
+            <button type="button" class="btn mini ghost" (mousedown)="capturarSaida()" (click)="$event.stopPropagation(); abrirEnviar()"
+              title="Manda o resultado (ou o texto selecionado) para outra ferramenta">➜ Enviar para</button>
+            @if (menuEnviar()) {
+              <div class="menu ferr-pop" (click)="$event.stopPropagation()">
+                @for (d of destinos(); track d.f.id + d.campo) {
+                  <button (click)="enviar(d.f.id, d.campo)">
+                    <span class="ico">{{ d.f.icone }}</span>
+                    <span>{{ d.f.nome }} @if (d.rotulo) {<small>· {{ d.rotulo }}</small>}</span>
+                  </button>
+                }
+              </div>
+            }
+          </span>
+          <button type="button" class="btn mini ghost" (click)="resetar()" title="Limpa o que foi digitado nesta ferramenta (fica em Anteriores)">↺ Limpar</button>
+        </span>
       </h2>
       <p>{{ atual().desc }}</p>
     </header>
@@ -130,6 +161,8 @@
       @case ('cnpj') { <ft-cnpj /> }
       @case ('revisor') { <ft-revisor /> }
       @case ('receitas') { <ft-receitas /> }
+      @case ('ddldiff') { <ft-ddldiff /> }
+      @case ('parametro') { <ft-parametro /> }
     }
     }
     <p class="ft-dica ferr-colar">Dica: cole (Ctrl+V) fora dos campos um boleto, Pix, JWT, CEP, documento, JSON, SQL, array PHP, Zend/Arel, SQL.Add do Delphi, EXPLAIN ou imagem com QR/código de barras para abrir na ferramenta certa.</p>

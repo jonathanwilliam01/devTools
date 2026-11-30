@@ -45,20 +45,21 @@
       <button class="btn ghost icone" (click)="menuTema.set(!menuTema()); $event.stopPropagation()" title="Tema">◐</button>
       @if (menuTema()) {
         <div class="menu menu-tema" (click)="$event.stopPropagation()">
-          @for (m of MODOS; track m.valor) {
-            <span>{{ m.label }}</span>
-            <div class="cores">
-              @for (c of CORES_TEMA; track c.valor) {
-                <button
-                  class="cor"
-                  [class.ativa]="tema() === m.valor && cor() === c.valor"
-                  [style.background]="c[m.valor]"
-                  [title]="m.label + ' ' + c.valor"
-                  (click)="escolherTema(m.valor, c.valor)"
-                ></button>
-              }
-            </div>
-          }
+          <div class="seg">
+            @for (m of MODOS; track m.valor) {
+              <button type="button" class="btn mini ghost" [class.on]="tema() === m.valor" (click)="escolherTema(m.valor)"
+                [title]="m.valor === 'auto' ? 'Segue o tema do sistema' : m.label">{{ m.label }}</button>
+            }
+          </div>
+          <div class="cores">
+            @for (c of CORES_TEMA; track c.valor) {
+              <button class="cor" [class.ativa]="cor() === c.valor" [style.background]="c[modo()]" [title]="c.valor" (click)="escolherTema(tema(), c.valor)"></button>
+            }
+            <label class="cor custom" [class.ativa]="cor() === 'custom'" [style.background-color]="corCustom()" title="Cor personalizada">
+              <input type="color" [value]="corCustom()" (input)="escolherCustom($any($event.target).value)" />
+            </label>
+          </div>
+          <label class="chk-compacto"><input type="checkbox" [checked]="compacto()" (change)="alternarCompacto()" /> Compacto</label>
         </div>
       }
     </span>
@@ -122,14 +123,39 @@
     <div class="overlay" (click)="ui.painel.set(null)">
       <div class="dialogo atalhos" (click)="$event.stopPropagation()">
         <h2>Atalhos</h2>
+        <h3>Geral</h3>
         <dl>
-          <dt><kbd>/</kbd></dt><dd>Buscar</dd>
-          <dt><kbd>Ctrl</kbd> + <kbd>K</kbd></dt><dd>Copiar bloco de qualquer nota</dd>          <dt><kbd>n</kbd></dt><dd>Novo (card, nota ou tarefa) / gerar de novo</dd>
+          <dt><kbd>Ctrl</kbd> + <kbd>K</kbd></dt><dd>Paleta: copia bloco de nota, aplica receita no texto copiado ou abre ferramenta (<kbd>Shift</kbd>+<kbd>Enter</kbd> abre a receita)</dd>
+          <dt><kbd>/</kbd></dt><dd>Buscar na tela</dd>
+          <dt><kbd>n</kbd></dt><dd>Novo (card, nota ou tarefa) / gerar de novo</dd>
           <dt><kbd>0</kbd></dt><dd>Início</dd>
           <dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd></dt><dd>Histórico, Notas, Tarefas, Ferramentas</dd>
           <dt><kbd>Esc</kbd></dt><dd>Fechar janela</dd>
           <dt><kbd>Ctrl</kbd> + <kbd>Enter</kbd></dt><dd>Salvar formulário</dd>
           <dt><kbd>?</kbd></dt><dd>Esta ajuda</dd>
+        </dl>
+        <h3>Histórico</h3>
+        <dl>
+          <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Mês anterior / seguinte</dd>
+          <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Card anterior / seguinte</dd>
+        </dl>
+        <h3>Notas</h3>
+        <dl>
+          <dt>clique</dt><dd>Copia o bloco ou a célula (com <code ngNonBindable>{{variável}}</code> pede o valor antes)</dd>
+          <dt>duplo clique</dt><dd>Edita a célula ou o bloco no lugar; no título abre a nota</dd>
+          <dt><kbd>Enter</kbd> / <kbd>Tab</kbd></dt><dd>Célula: confirma / vai para a próxima (<kbd>Shift</kbd>+<kbd>Tab</kbd> volta)</dd>
+          <dt><kbd>Ctrl</kbd> + <kbd>Enter</kbd></dt><dd>Bloco: confirma a edição no lugar</dd>
+          <dt><kbd>Ctrl</kbd> + <kbd>Z</kbd></dt><dd>Desfaz a última alteração da nota (fora de campo)</dd>
+        </dl>
+        <h3>Tarefas</h3>
+        <dl>
+          <dt><code>#7570 !alta 20/11</code></dt><dd>Criação rápida: nº vira card, <code>!prioridade</code> e <code>dd/mm</code> viram prioridade e prazo</dd>
+        </dl>
+        <h3>Ferramentas</h3>
+        <dl>
+          <dt><kbd>Ctrl</kbd> + <kbd>V</kbd></dt><dd>Fora dos campos: reconhece o conteúdo (boleto, Pix, JWT, SQL, imagem com QR...) e abre a ferramenta certa</dd>
+          <dt><kbd>Enter</kbd></dt><dd>Na busca do menu: abre a primeira</dd>
+          <dt><kbd>Ctrl</kbd> + <kbd>Enter</kbd></dt><dd>Executa (tradutor, ortografia, CNPJ)</dd>
         </dl>
       </div>
     </div>

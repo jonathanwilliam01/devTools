@@ -100,6 +100,44 @@
   --acento: #b0b8c4;
   --acento-bg: #2a2e35;
 }
+/* cor personalizada: --acento vem inline no html */
+:root[data-cor='custom'] {
+  --acento-bg: color-mix(in srgb, var(--acento) 16%, var(--bg-elev));
+}
+
+:root[data-densidade='compacta'] {
+  & body {
+    font-size: 13px;
+  }
+  & .btn {
+    padding: 4px 9px;
+  }
+  & .btn.mini {
+    padding: 1px 6px;
+  }
+  & input,
+  & select,
+  & textarea {
+    padding: 4px 8px;
+  }
+  & main {
+    padding: 12px 16px 40px;
+  }
+  & .topo {
+    padding: 6px 16px;
+  }
+  & nav a {
+    padding: 5px 10px;
+  }
+  & .dialogo {
+    padding: 14px;
+    gap: 8px;
+  }
+  & .barra {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+}
 
 * {
   box-sizing: border-box;

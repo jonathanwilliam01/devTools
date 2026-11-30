@@ -53,8 +53,9 @@ export function objetosParaCsv(l: Record<string, unknown>[], sep: Sep) {
   return [cols, ...l.map((o) => cols.map((c) => texto(o[c])))].map((r) => r.map(esc).join(sep)).join('\n');
 }
 
-// número sem zero à esquerda fica sem aspas; vazio e null viram NULL
-export function objetosParaInsert(l: Record<string, unknown>[], tabela: string) {
+// número sem zero à esquerda fica sem aspas; vazio e null viram NULL.
+// chaves: gera INSERT ... SELECT ... WHERE NOT EXISTS pelas colunas informadas (idempotente)
+export function objetosParaInsert(l: Record<string, unknown>[], tabela: string, chaves: string[] = []) {
   const cols = colunas(l);
   const val = (v: unknown) => {
     if (v == null || v === '' || (typeof v === 'string' && v.toUpperCase() === 'NULL')) return 'NULL';
@@ -62,5 +63,16 @@ export function objetosParaInsert(l: Record<string, unknown>[], tabela: string) 
     const s = texto(v);
     return /^-?(0|[1-9]\d*)(\.\d+)?$/.test(s) ? s : `'${s.replace(/'/g, "''")}'`;
   };
-  return l.map((o) => `INSERT INTO ${tabela || 'TABELA'} (${cols.join(', ')}) VALUES (${cols.map((c) => val(o[c])).join(', ')});`).join('\n');
+  const t = tabela || 'TABELA';
+  const ks = chaves.map((k) => cols.find((c) => c.toLowerCase() === k.toLowerCase()) ?? k);
+  const falta = ks.filter((k) => !cols.includes(k));
+  if (falta.length) throw new Error(`Coluna-chave não encontrada: ${falta.join(', ')}`);
+  const cond = (o: Record<string, unknown>) => ks.map((k) => (val(o[k]) === 'NULL' ? `${k} IS NULL` : `${k} = ${val(o[k])}`)).join(' AND ');
+  return l
+    .map((o) =>
+      ks.length
+        ? `INSERT INTO ${t} (${cols.join(', ')})\nSELECT ${cols.map((c) => val(o[c])).join(', ')}\nWHERE NOT EXISTS (SELECT 1 FROM ${t} WHERE ${cond(o)});`
+        : `INSERT INTO ${t} (${cols.join(', ')}) VALUES (${cols.map((c) => val(o[c])).join(', ')});`,
+    )
+    .join('\n');
 }

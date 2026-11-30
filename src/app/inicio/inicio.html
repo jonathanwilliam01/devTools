@@ -251,6 +251,48 @@
           }
         }
 
+        @case ('resumoSemana') {
+          @let w = resumoSem();
+          <header>
+            <h2>
+              Semana <small>{{ diaBr(w.ini) }} a {{ diaBr(w.fim) }}</small>
+            </h2>
+            <span class="alternar">
+              <button type="button" (click)="andarSemana(-1)" title="Semana anterior">◀</button>
+              <button type="button" (click)="andarSemana(1)" [disabled]="semanaAtual()" title="Próxima semana">▶</button>
+            </span>
+            <button class="btn mini" (click)="copiarSemana()">⧉ Copiar</button>
+          </header>
+          <div class="semana-numeros">
+            <span><b>{{ w.cont.cards }}</b> cards</span>
+            <span><b>{{ w.cont.ajudas }}</b> ajudas</span>
+            <span><b>{{ w.cont.outras }}</b> tarefas</span>
+            <span><b>{{ horasMin(w.totalMs) }}</b> registradas</span>
+          </div>
+          @if (w.sistemas.length) {
+            <h3 class="dia">Por sistema</h3>
+            <ul class="barras">
+              @for (s of w.sistemas; track s.nome) {
+                <li>
+                  <span class="nome" [title]="s.nome">{{ s.nome }}</span>
+                  <span class="barra"><span [style.width.%]="s.pct"></span></span>
+                  <b [title]="s.qtd + ' itens'">{{ s.ms ? horasMin(s.ms) : s.qtd }}</b>
+                </li>
+              }
+            </ul>
+            <details class="semana-lista">
+              <summary>{{ w.itens.length }} concluídos</summary>
+              <ul class="daily">
+                @for (i of w.itens; track $index) {
+                  <li [title]="i.obs">{{ diaBr(i.data) }} · {{ i.titulo }}</li>
+                }
+              </ul>
+            </details>
+          } @else {
+            <p class="vazio-mini">Nada concluído nesta semana.</p>
+          }
+        }
+
         @case ('checklists') {
           <header>
             <h2>Checklists</h2>

@@ -13,7 +13,7 @@ import { FERRAMENTAS, prepararColado } from '../ferramentas/lista';
 import { lerRecentes } from '../ferramentas/catalogo';
 import { imagemDe, lerImagem } from '../ferramentas/lib/leitor';
 import { Preencher, copiarOuPreencher } from '../notas/preencher';
-import { ItemResumo, diaBr, lerDiasDaily, resumoDaily, somaDias } from '../resumo';
+import { ItemResumo, diaBr, horasMin, inicioSemana, lerDiasDaily, resumoDaily, resumoSemana, somaDias } from '../resumo';
 
 const ORDEM_PRIO = PRIORIDADES.map((p) => p.valor);
 const util = (d: string) => new Date(d + 'T00:00').getDay() % 6 !== 0;
@@ -35,6 +35,7 @@ const PAINEIS: { id: string; nome: string; menu: string; col: Coluna }[] = [
   { id: 'tarefas', nome: 'Tarefas', menu: 'tarefas', col: 'principal' },
   { id: 'semana', nome: 'Prazos da semana', menu: 'tarefas', col: 'principal' },
   { id: 'daily', nome: 'Daily', menu: 'cards', col: 'principal' },
+  { id: 'resumoSemana', nome: 'Resumo da semana', menu: 'cards', col: 'principal' },
   { id: 'checklists', nome: 'Checklists', menu: 'tarefas', col: 'principal' },
   { id: 'captura', nome: 'Nova tarefa', menu: 'tarefas', col: 'lateral' },
   { id: 'ferramentas', nome: 'Ferramentas', menu: 'ferramentas', col: 'lateral' },
@@ -232,6 +233,20 @@ export class Inicio {
     this.daily().itens.forEach((i) => m.set(i.data, [...(m.get(i.data) ?? []), i]));
     return [...m].map(([dia, itens]) => ({ dia, itens }));
   });
+
+  // ---- resumo da semana: segunda e terça mostram a semana passada
+  protected readonly horasMin = horasMin;
+  protected readonly semanaIni = signal(inicioSemana(somaDias(hoje(), [1, 2].includes(new Date().getDay()) ? -7 : 0)));
+  protected readonly resumoSem = computed(() => resumoSemana(this.store.cards(), this.store.tarefas(), this.semanaIni()));
+  protected readonly semanaAtual = computed(() => this.semanaIni() === inicioSemana(hoje()));
+
+  andarSemana(n: number) {
+    this.semanaIni.update((d) => somaDias(d, 7 * n));
+  }
+
+  copiarSemana() {
+    this.ui.copiar(this.resumoSem().texto, 'Resumo da semana copiado');
+  }
 
   // ---- tarefas
   protected readonly colunas = computed(() =>

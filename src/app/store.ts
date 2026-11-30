@@ -2,6 +2,7 @@ import { Injectable, computed, effect, signal } from '@angular/core';
 import { Card, Config, DIAS_LIXEIRA, Dados, MENUS, Nota, Receita, Removida, Sistema, Tarefa, chaveNome, hoje, mudarStatus, novoId, partes, semKanban } from './models';
 import { StatusCookie, lerCookies, salvarCookies } from './persist';
 import { Issue } from './github';
+import { guardarVersao, mudouConteudo } from './notas/versoes';
 import { Destino, LABELS_PADRAO, LINGUAGEM_PADRAO, SIGLAS_AREA, destinoLabel, semPrefixo } from './labels';
 
 const CHAVE = 'devtools:dados';
@@ -260,8 +261,28 @@ export class Store {
     this.sistemas.update((l) => l.filter((x) => x.id !== id));
   }
 
+  // estado anterior das notas alteradas nesta sessão, para o Ctrl+Z
+  private readonly desfazerNotas: Nota[] = [];
+
   salvarNota(n: Nota) {
+    const ant = this.notas().find((x) => x.id === n.id);
+    if (ant && mudouConteudo(ant, n)) {
+      guardarVersao(ant);
+      this.desfazerNotas.push(ant);
+      if (this.desfazerNotas.length > 50) this.desfazerNotas.shift();
+    }
     this.notas.update((l) => upsert(l, n));
+  }
+
+  // volta a última alteração de nota (a nota precisa ainda existir)
+  desfazerNota(): Nota | null {
+    while (this.desfazerNotas.length) {
+      const n = this.desfazerNotas.pop()!;
+      if (!this.notas().some((x) => x.id === n.id)) continue;
+      this.notas.update((l) => upsert(l, n));
+      return n;
+    }
+    return null;
   }
   // vai para a lixeira; some de vez depois de DIAS_LIXEIRA dias
   removerNota(id: string) {

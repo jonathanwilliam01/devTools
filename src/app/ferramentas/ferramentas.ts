@@ -1,11 +1,11 @@
-import { Component, computed, effect, HostListener, inject, signal, untracked, ViewEncapsulation } from '@angular/core';
+import { Component, computed, DestroyRef, effect, HostListener, inject, signal, untracked, ViewEncapsulation } from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
 import { Store } from '../store';
 import { Ui } from '../ui';
-import { lembrado, limpar, preencher } from './lib/estado';
+import { Entrada, guardarEntrada, lembrado, lerEntradas, limpar, preencher } from './lib/estado';
 import { imagemDe, lerImagem } from './lib/leitor';
 import { Gerador } from './tools/gerador';
 import { Validador } from './tools/validador';
@@ -56,18 +56,62 @@ import { Listas } from './tools/listas';
 import { CnpjTool } from './tools/cnpj';
 import { Revisor } from './tools/revisor';
 import { Receitas } from './tools/receitas';
+import { DdlDiff } from './tools/ddldiff';
+import { ParametroTool } from './tools/parametro';
 import { ehNova, FERRAMENTAS, Ferramenta, prepararColado } from './lista';
 import { DIAS_SEM_USO, marcarRecente, registrarUso, semUso } from './catalogo';
 import { hoje } from '../models';
 import { imagemPendente, lerCompartilhado, textoDoArquivo } from '../compartilhado';
 
 const CHAVE = 'devtools:ferramenta';
+
+// campo de entrada principal de cada ferramenta, para o "Enviar para"
+const ENTRADA: Record<string, [string, string?][]> = {
+  sqlfmt: [['texto']],
+  revisor: [['sql']],
+  selectupd: [['sql']],
+  sqlstr: [['sql', 'SQL → string'], ['codigo', 'string → SQL']],
+  sql: [['texto']],
+  conversor: [['texto']],
+  ddl: [['texto']],
+  ddldiff: [['antes', 'como Antes'], ['depois', 'como Depois']],
+  grade: [['texto']],
+  explain: [['texto']],
+  receitas: [['entrada']],
+  diff: [['antes', 'como Antes'], ['depois', 'como Depois']],
+  listas: [['a', 'como lista A'], ['b', 'como lista B']],
+  formatador: [['texto']],
+  lote: [['texto']],
+  caixa: [['texto']],
+  limpeza: [['texto']],
+  extrair: [['texto']],
+  anonimizar: [['texto']],
+  log: [['texto']],
+  paramd: [['texto']],
+  ortografia: [['texto']],
+  tradutor: [['texto']],
+  contador: [['texto']],
+  regex: [['texto']],
+  arrayjson: [['texto']],
+  builder: [['texto']],
+  encoding: [['texto']],
+  entidades: [['texto']],
+  base64: [['texto']],
+  hash: [['texto']],
+  mascara: [['texto']],
+  validador: [['texto']],
+  extenso: [['texto']],
+  formatodata: [['texto']],
+  cnpj: [['texto']],
+  jwt: [['token']],
+};
+
 // favoritas iam só no localStorage antes de entrar no backup
 const CHAVE_FAV_ANTIGA = 'devtools:favoritas';
 
 @Component({
   selector: 'app-ferramentas',
-  imports: [FormsModule, RouterLink, Gerador, Validador, Mascara, Boleto, Datas, Tempo, Sql, Formatador, Base64, JwtTool, Hash, Diff, Conversor, Regex, CronTool, Pix, Cep, Fake, SqlFmt, Grade, Caixa, Encoding, Contador, Senha, Lote, Ocr, PgBusca, ArrayJson, Builder, SqlStr, Explain, Extenso, Entidades, Limpeza, Extrair, Anonimizar, Log, Acrescimos, SelectUpd, Ddl, PgDiag, FormatoData, ParaMd, Ortografia, Tradutor, Listas, CnpjTool, Revisor, Receitas],
+  imports: [FormsModule, RouterLink, Gerador, Validador, Mascara, Boleto, Datas, Tempo, Sql, Formatador, Base64, JwtTool, Hash, Diff, Conversor, Regex, CronTool, Pix, Cep, Fake, SqlFmt, Grade, Caixa, Encoding, Contador, Senha, Lote, Ocr, PgBusca, ArrayJson, Builder, SqlStr, Explain, Extenso, Entidades, Limpeza, Extrair, Anonimizar, Log, Acrescimos, SelectUpd, Ddl, PgDiag, FormatoData, ParaMd, Ortografia, Tradutor, Listas, CnpjTool, Revisor, Receitas, DdlDiff, ParametroTool],
   templateUrl: './ferramentas.html',
   styleUrl: './ferramentas.css',
   encapsulation: ViewEncapsulation.None,
@@ -91,6 +135,15 @@ export class Ferramentas {
   protected readonly semUso = computed(() => semUso(this.store.config()));
   protected readonly nomesSemUso = computed(() => this.semUso().map((f) => f.nome).join(', '));
   protected readonly DIAS_SEM_USO = DIAS_SEM_USO;
+  protected readonly menuHist = signal(false);
+  protected readonly entradas = signal<Entrada[]>([]);
+  protected readonly menuEnviar = signal(false);
+  private saida = '';
+  protected readonly destinos = computed(() =>
+    FERRAMENTAS.filter((f) => ENTRADA[f.id] && f.id !== this.atual().id).flatMap((f) =>
+      ENTRADA[f.id].map(([campo, rotulo]) => ({ f, campo, rotulo: rotulo ?? '' })),
+    ),
+  );
 
   protected readonly grupos = computed(() => {
     const t = this.busca().toLowerCase().trim();
@@ -114,6 +167,21 @@ export class Ferramentas {
   });
 
   constructor() {
+    // sair da ferramenta, fechar a tela ou recarregar guarda a entrada no histórico dela
+    let anterior = '';
+    effect(() => {
+      const id = this.atual().id;
+      if (anterior && anterior !== id) guardarEntrada(anterior);
+      anterior = id;
+      this.menuHist.set(false);
+      this.menuEnviar.set(false);
+    });
+    const aoSair = () => guardarEntrada(this.atual().id);
+    addEventListener('pagehide', aoSair);
+    inject(DestroyRef).onDestroy(() => {
+      aoSair();
+      removeEventListener('pagehide', aoSair);
+    });
     // abrir tira o selo "novo"
     effect(() => {
       const f = this.atual();
@@ -192,6 +260,7 @@ export class Ferramentas {
   }
 
   resetar() {
+    guardarEntrada(this.atual().id);
     limpar(this.atual().id);
     this.versao.update((v) => v + 1);
   }
@@ -233,6 +302,12 @@ export class Ferramentas {
     e.preventDefault();
     if (img) this.abrirImagem(img);
     else this.abrir(texto);
+  }
+
+  @HostListener('document:click')
+  fecharMenus() {
+    this.menuHist.set(false);
+    this.menuEnviar.set(false);
   }
 
   @HostListener('dragover', ['$event'])
@@ -287,6 +362,48 @@ export class Ferramentas {
     const f = prepararColado(texto);
     if (f) return this.ir(f.id);
     this.ir('receitas', { entrada: texto });
+  }
+
+  abrirHistorico() {
+    guardarEntrada(this.atual().id);
+    this.entradas.set(lerEntradas(this.atual().id));
+    this.menuEnviar.set(false);
+    this.menuHist.update((v) => !v);
+  }
+
+  usarEntrada(e: Entrada) {
+    const id = this.atual().id;
+    limpar(id);
+    preencher(id, e.campos);
+    this.menuHist.set(false);
+    this.versao.update((v) => v + 1);
+  }
+
+  quando(iso: string) {
+    return new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  }
+
+  // texto selecionado na ferramenta; senão o último resultado (campo só leitura, pre ou .ft-saida)
+  capturarSaida() {
+    const corpo = document.querySelector('.ferr-corpo');
+    const sel = getSelection();
+    const selecionado = sel && !sel.isCollapsed && corpo?.contains(sel.anchorNode) ? sel.toString() : '';
+    const campos = [...(corpo?.querySelectorAll<HTMLTextAreaElement>('textarea[readonly]') ?? [])].filter((t) => t.value.trim());
+    const pres = [...(corpo?.querySelectorAll<HTMLElement>('.ft-saida, pre') ?? [])].filter((p) => p.innerText.trim());
+    this.saida = selecionado || campos.at(-1)?.value || pres.at(-1)?.innerText || '';
+  }
+
+  abrirEnviar() {
+    this.menuHist.set(false);
+    if (!this.saida.trim()) return this.ui.avisar('Nada para enviar: gere um resultado ou selecione um texto');
+    this.menuEnviar.update((v) => !v);
+  }
+
+  enviar(id: string, campo: string) {
+    this.menuEnviar.set(false);
+    guardarEntrada(id);
+    preencher(id, { [campo]: this.saida });
+    this.ir(id);
   }
 
   abrirPrimeira() {

@@ -139,6 +139,17 @@
       <button class="btn mini ghost" (click)="copiarTudo(n)">Copiar tudo</button>
       <button class="btn mini ghost" (click)="duplicar(n)">Duplicar</button>
       <button class="btn mini ghost" (click)="editar(n)">Editar</button>
+      <span class="mais-nota">
+        <button class="btn mini ghost" (click)="$event.stopPropagation(); menuNota.set(menuNota() === n.id ? null : n.id)" title="Versões e exportar">⋯</button>
+        @if (menuNota() === n.id) {
+          <div class="menu menu-nota" (click)="menuNota.set(null)">
+            <button (click)="abrirVersoes(n)">🕘 Versões anteriores</button>
+            <button (click)="exportarMd(n, false)">⧉ Copiar Markdown</button>
+            <button (click)="exportarMd(n, true)">⇩ Baixar .md</button>
+            <button (click)="exportarPdf(n)">⎙ Imprimir / PDF</button>
+          </div>
+        }
+      </span>
     </div>
     @if (n.tags?.length) {
       <div class="nota-tags">
@@ -153,13 +164,39 @@
         @if (b.label) {
           <span class="label">{{ b.label }}</span>
         }
-        @if (b.conteudo && celulas(b); as g) {
-          <div class="tabela-box" (dblclick)="editar(n)">
+        @if (editandoBloco(b)) {
+          <textarea
+            class="rapida bloco-rapido"
+            [value]="b.conteudo"
+            [rows]="linhasBloco(b)"
+            (click)="$event.stopPropagation()"
+            (blur)="confirmarRapida(n, b, $any($event.target).value)"
+            (keydown.escape)="cancelarRapida($event)"
+            (keydown.control.enter)="confirmarRapida(n, b, $any($event.target).value)"
+          ></textarea>
+        } @else if (b.conteudo && celulas(b); as g) {
+          <div class="tabela-box">
             <table class="tabela">
-              @for (linha of g; track $index) {
+              @for (linha of g; track $index; let i = $index) {
                 <tr>
-                  @for (cel of linha; track $index) {
-                    <td (click)="copiarCelula(cel)" [title]="cel ? 'Clique copia · duplo clique edita' : ''">@for (p of partes(cel); track $index) {@if (p.v) {<mark>{{ p.t }}</mark>} @else {<ng-container>{{ p.t }}</ng-container>}}</td>
+                  @for (cel of linha; track $index; let j = $index) {
+                    <td (click)="copiarCelula(cel)" (dblclick)="editarRapido(n, b, i, j)" [class.editando]="editandoCel(b, i, j)" [title]="cel ? 'Clique copia · duplo clique edita a célula' : 'Duplo clique edita'">
+                      @if (editandoCel(b, i, j)) {
+                        <input
+                          class="rapida"
+                          [value]="cel"
+                          (click)="$event.stopPropagation()"
+                          (dblclick)="$event.stopPropagation()"
+                          (blur)="confirmarRapida(n, b, $any($event.target).value)"
+                          (keydown.enter)="confirmarRapida(n, b, $any($event.target).value)"
+                          (keydown.tab)="$event.preventDefault(); confirmarRapida(n, b, $any($event.target).value, 1)"
+                          (keydown.shift.tab)="$event.preventDefault(); confirmarRapida(n, b, $any($event.target).value, -1)"
+                          (keydown.escape)="cancelarRapida($event)"
+                        />
+                      } @else {
+                        @for (p of partes(cel); track $index) {@if (p.v) {<mark>{{ p.t }}</mark>} @else {<ng-container>{{ p.t }}</ng-container>}}
+                      }
+                    </td>
                   }
                 </tr>
               }
@@ -172,7 +209,7 @@
             </span>
           </div>
         } @else if (b.conteudo) {
-          <div class="copiavel" (click)="clicarBloco($event, b)" (dblclick)="editar(n)" title="Clique copia · duplo clique edita">
+          <div class="copiavel" (click)="clicarBloco($event, b)" (dblclick)="editarRapido(n, b)" title="Clique copia · duplo clique edita o bloco">
             @if (b.secreto) {
               <pre>{{ exibir(b) }}</pre>
             } @else if (b.sql) {
@@ -323,6 +360,44 @@
           <button class="btn perigo ghost" style="margin-right: auto" (click)="excluirDeVez()">Esvaziar</button>
         }
         <button class="btn" (click)="verLixeira.set(false)">Fechar</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (versoesDe(); as n) {
+  <div class="overlay" (click)="versoesDe.set(null)">
+    <div class="dialogo versoes" (click)="$event.stopPropagation()">
+      <h2>Versões de "{{ n.titulo }}"</h2>
+      <p class="dica">Cada alteração guarda a versão anterior neste navegador (últimas 30). Ctrl+Z fora de campo desfaz a última.</p>
+      <div class="vs-corpo">
+        <ul>
+          @for (v of versoes(); track v.em) {
+            <li [class.on]="versaoSel() === v" (click)="versaoSel.set(v)">
+              <span>{{ dataHora(v.em) }}</span>
+              <small>{{ resumoMudanca(v.nota, n) }}</small>
+            </li>
+          } @empty {
+            <li class="dica">Nenhuma versão anterior ainda.</li>
+          }
+        </ul>
+        @if (versaoSel(); as v) {
+          <div class="vs-previa">
+            <h4>{{ v.nota.titulo }}</h4>
+            @for (b of previa(v.nota); track b.id) {
+              @if (b.label) {
+                <span class="label">{{ b.label }}</span>
+              }
+              <pre>{{ b.texto }}</pre>
+            }
+          </div>
+        }
+      </div>
+      <div class="rodape">
+        @if (versaoSel(); as v) {
+          <button class="btn primario" (click)="restaurarVersao(v)">Restaurar esta versão</button>
+        }
+        <button class="btn" (click)="versoesDe.set(null)">Fechar</button>
       </div>
     </div>
   </div>
