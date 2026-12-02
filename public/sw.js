@@ -14,7 +14,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
   if (req.method === 'POST' && url.pathname === '/compartilhar') return e.respondWith(receber(req));
-  if (req.method !== 'GET') return;
+  if (req.method !== 'GET' || url.pathname.endsWith('.zip')) return;
   if (req.mode === 'navigate') return e.respondWith(redePrimeiro(req, '/index.html'));
   if (COM_HASH.test(url.pathname)) return e.respondWith(cachePrimeiro(req));
   e.respondWith(redePrimeiro(req));

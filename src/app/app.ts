@@ -33,6 +33,12 @@ export class App {
   private readonly github = inject(Github);
   private readonly notificar = inject(Notificar);
   protected readonly versao = VERSAO;
+  protected readonly NAVEGADORES = [
+    { nome: 'Chrome', url: 'chrome://extensions' },
+    { nome: 'Edge', url: 'edge://extensions' },
+    { nome: 'Vivaldi', url: 'vivaldi://extensions' },
+    { nome: 'Firefox', url: 'about:debugging#/runtime/this-firefox' },
+  ];
   protected readonly versaoData = new Date(VERSAO.data).toLocaleString('pt-BR');
   protected readonly MODOS = MODOS;
   protected readonly CORES_TEMA = CORES_TEMA;

@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "devTools",
+  "description": "Gerador de documentos, JWT, formatador JSON/XML, CEP e texto de imagem.",
+  "version": "1.0.0",
+  "action": {
+    "default_popup": "index.html",
+    "default_title": "devTools",
+    "default_icon": { "192": "icon-192.png" }
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Ctrl+Space" },
+      "description": "Abrir o devTools"
+    }
+  },
+  "icons": { "192": "icon-192.png", "512": "icon-512.png" },
+  "web_accessible_resources": [{ "resources": ["index.html", "ocr/*"], "matches": ["<all_urls>"] }],
+  "background": { "service_worker": "background.js" },
+  "host_permissions": ["https://viacep.com.br/*", "http://*/*", "https://*/*"],
+  "permissions": ["clipboardWrite", "contextMenus", "storage", "scripting", "activeTab"],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}

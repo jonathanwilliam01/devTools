@@ -126,6 +126,37 @@ main {
   font-family: monospace;
   font-size: 12px;
 }
+.ico-ext {
+  vertical-align: -3px;
+  margin-right: 4px;
+}
+.extensao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.extensao .sub {
+  margin: 0;
+  color: var(--texto-2);
+  font-size: 12px;
+}
+.extensao li .linha {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.extensao li .btn code {
+  margin-left: 4px;
+  color: var(--texto-2);
+}
+.extensao ol {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 .atalhos dl {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -255,11 +286,15 @@ kbd {
     padding: 6px 8px;
   }
   .txt-bug,
+  .txt-ext,
   .atalhos-btn {
     display: none;
   }
   .ico-bug {
     display: inline;
+  }
+  .ico-ext {
+    margin: 0;
   }
   nav {
     grid-area: nav;

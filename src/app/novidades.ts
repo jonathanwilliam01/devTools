@@ -13,6 +13,9 @@ export const NOVIDADES: Versao[] = [
     data: '2026-12-02',
     itens: [
       { tipo: 'novidade', texto: 'Integração Atalhos Embras: abrir com ?atalhos_embras na URL esconde o Histórico e tudo do Início ligado a cards (números, daily, resumo da semana, distribuição) e não registra cards. Não altera os menus salvos em Dados.' },
+      { tipo: 'novidade', texto: 'Extensão de navegador (Chrome/Edge) com Gerador, JWT, Formatador, CEP e Imagem → texto, em extensao/. Build: npm run build:ext.' },
+      { tipo: 'novidade', texto: 'Botão Extensão no menu superior: baixa o zip da extensão (gerado no build, versão igual à do app) e mostra o passo a passo de instalação. A extensão ganhou Dados fake e Comparar textos / JSON.' },
+      { tipo: 'novidade', texto: 'Extensão: botão direito sobre qualquer imagem › Imagem → texto (devTools) abre uma janela do devTools já lendo a imagem.' },
     ],
   },
   {

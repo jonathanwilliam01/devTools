@@ -11,3 +11,16 @@ npm run build    # dist/devtools/browser
 ```
 
 Deploy na Vercel: importar o repositório; `vercel.json` já define build, saída e rewrite da SPA.
+
+## Extensão de navegador
+
+Gerador, Dados fake, JWT, Formatador, Comparar textos, CEP e Imagem → texto em popup (Chrome/Edge, Manifest V3), reaproveitando os componentes de `src/app/ferramentas`.
+
+```bash
+npm run build:ext   # dist/extensao
+npm run zip:ext     # dist/devtools/browser/devtools-extensao.zip (versão do package.json)
+```
+
+`npm run build` já gera tudo; o botão **Extensão** do menu superior baixa o zip.
+
+Chrome: `chrome://extensions` → Modo do desenvolvedor → Carregar sem compactação → pasta `dist/extensao`. O OCR roda offline (worker, core e modelos por/eng empacotados em `ocr/`); o CEP consulta o ViaCEP.

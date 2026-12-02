@@ -1,6 +1,8 @@
 import type { Worker } from 'tesseract.js';
 
 // worker e modelos (por+eng) baixados do CDN no primeiro uso, depois ficam em cache
+// a extensão aponta para os arquivos empacotados (workerPath, corePath, langPath)
+export const opcoesOcr: Record<string, unknown> = {};
 let worker: Promise<Worker> | null = null;
 let progresso: (p: number) => void = () => {};
 
@@ -8,6 +10,7 @@ function carregar() {
   // CommonJS: no build de produção as exportações vêm em default
   return (worker ??= import('tesseract.js').then((m) =>
     (m.default ?? m).createWorker(['por', 'eng'], 1, {
+      ...opcoesOcr,
       logger: (l) => l.status === 'recognizing text' && progresso(l.progress),
     }),
   ).catch((e) => {

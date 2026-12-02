@@ -97,6 +97,85 @@
           "defaultConfiguration": "development"
         }
       }
+    },
+    "extensao": {
+      "projectType": "application",
+      "root": "",
+      "sourceRoot": "extensao",
+      "prefix": "ext",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "extensao/src/main.ts",
+            "index": "extensao/src/index.html",
+            "outputPath": {
+              "base": "dist/extensao",
+              "browser": ""
+            },
+            "tsConfig": "extensao/tsconfig.json",
+            "allowedCommonJsDependencies": [
+              "tesseract.js",
+              "regenerator-runtime/runtime"
+            ],
+            "optimization": {
+              "scripts": true,
+              "styles": {
+                "minify": true,
+                "inlineCritical": false
+              },
+              "fonts": false
+            },
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "extensao/public"
+              },
+              {
+                "glob": "{favicon.svg,icon-192.png,icon-512.png}",
+                "input": "public"
+              },
+              {
+                "glob": "worker.min.js",
+                "input": "node_modules/tesseract.js/dist",
+                "output": "ocr"
+              },
+              {
+                "glob": "tesseract-core-simd-lstm.wasm.js",
+                "input": "node_modules/tesseract.js-core",
+                "output": "ocr"
+              },
+              {
+                "glob": "por.traineddata.gz",
+                "input": "node_modules/@tesseract.js-data/por/4.0.0_best_int",
+                "output": "ocr"
+              },
+              {
+                "glob": "eng.traineddata.gz",
+                "input": "node_modules/@tesseract.js-data/eng/4.0.0_best_int",
+                "output": "ocr"
+              }
+            ],
+            "styles": [
+              "src/styles.css",
+              "src/app/ferramentas/ferramentas.css",
+              "extensao/src/estilo.css"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "none"
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "outputHashing": "none"
+            }
+          },
+          "defaultConfiguration": "production"
+        }
+      }
     }
   }
 }

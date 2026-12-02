@@ -191,8 +191,9 @@ export class Ocr implements OnDestroy {
       this.texto.set(t);
       if (!t) this.ui.avisar('Nenhum texto encontrado na imagem');
     } catch (e) {
-      console.error(e);
-      this.ui.avisar('Falha ao ler a imagem');
+      console.error('OCR:', e, (e as Error)?.stack);
+      const msg = (e as Error)?.message ?? (typeof e === 'string' ? e : (e as Event)?.type ?? 'worker não carregou');
+      this.ui.avisar(`Falha ao ler a imagem${msg ? `: ${msg}` : ''}`);
     } finally {
       this.lendo.set(false);
     }
