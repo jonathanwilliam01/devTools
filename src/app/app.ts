@@ -15,6 +15,7 @@ import { Paleta } from './shell/paleta';
 import { NOVIDADES, marcarVisto, pendentes } from './novidades';
 import { iniciarPonte } from './ponte';
 import { Notificar } from './notificar';
+import { ATALHOS_EMBRAS } from './contexto';
 
 @Component({
   imports: [RouterOutlet, RouterLink, RouterLinkActive, PainelDados, PainelCofre, PainelNovidades, Paleta],
@@ -85,7 +86,7 @@ export class App {
     const atribuidas = new Set(l.map((i) => i.numero));
     const status = await this.github.statusProjeto([...new Set(this.store.tarefas().filter((t) => t.tipo === 'card' && t.numeroCard && atribuidas.has(t.numeroCard)).map((t) => t.numeroCard!))]);
     this.moverPeloQuadro(status);
-    await this.registrarValidados(atribuidas, status);
+    if (!ATALHOS_EMBRAS) await this.registrarValidados(atribuidas, status);
   }
 
   // Status do quadro do GitHub move a tarefa de card; só age quando o status do quadro muda,

@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
+import { ATALHOS_EMBRAS } from './contexto';
 import { Card, Config, DIAS_LIXEIRA, Dados, MENUS, Nota, Receita, Removida, Sistema, Tarefa, chaveNome, hoje, mudarStatus, novoId, partes, semKanban } from './models';
 import { StatusCookie, lerCookies, salvarCookies } from './persist';
 import { Issue } from './github';
@@ -37,7 +38,7 @@ export class Store {
   readonly areas = computed(() => unicos(this.cards().flatMap((c) => partes(c.area))).sort());
   readonly times = computed(() => unicos(this.cards().map((c) => c.time)).filter(Boolean).sort());
   readonly linguagens = computed(() => unicos(this.cards().flatMap((c) => partes(c.linguagem))).sort());
-  readonly menusVisiveis = computed(() => MENUS.filter((m) => !this.config().menusOcultos?.includes(m.id)));
+  readonly menusVisiveis = computed(() => MENUS.filter((m) => !(ATALHOS_EMBRAS && m.id === 'cards') && !this.config().menusOcultos?.includes(m.id)));
   readonly mapaLabels = computed(() => ({ ...LABELS_PADRAO, ...this.config().labels }));
 
   private timerCookie?: ReturnType<typeof setTimeout>;

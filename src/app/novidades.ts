@@ -9,6 +9,13 @@ export interface Versao {
 
 export const NOVIDADES: Versao[] = [
   {
+    versao: '1.0.33',
+    data: '2026-12-02',
+    itens: [
+      { tipo: 'novidade', texto: 'Integração Atalhos Embras: abrir com ?atalhos_embras na URL esconde o Histórico e tudo do Início ligado a cards (números, daily, resumo da semana, distribuição) e não registra cards. Não altera os menus salvos em Dados.' },
+    ],
+  },
+  {
     versao: '1.0.32',
     data: '2026-11-30',
     itens: [
