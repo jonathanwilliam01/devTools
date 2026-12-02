@@ -45,7 +45,7 @@ export class App {
   protected readonly tema = signal(lerTema());
   protected readonly cor = signal(lerPref('devtools:cor') ?? 'azul');
   protected readonly corCustom = signal(lerPref('devtools:cor-custom') ?? '#e0a030');
-  protected readonly compacto = signal(lerPref('devtools:densidade') === 'compacta');
+  protected readonly compacto = signal((lerPref('devtools:densidade') ?? (ATALHOS_EMBRAS ? 'compacta' : '')) === 'compacta');
   private readonly escuroSo = matchMedia('(prefers-color-scheme: dark)');
   // modo efetivo (auto segue o sistema)
   protected readonly modo = signal<'dark' | 'light'>('dark');
