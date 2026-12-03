@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { Ui } from '../../src/app/ui';
 import { Gerador } from '../../src/app/ferramentas/tools/gerador';
 import { JwtTool } from '../../src/app/ferramentas/tools/jwt';
@@ -9,7 +9,7 @@ import { Fake } from '../../src/app/ferramentas/tools/fake';
 import { Diff } from '../../src/app/ferramentas/tools/diff';
 import { Validador } from '../../src/app/ferramentas/tools/validador';
 
-const ABAS = [
+export const ABAS = [
   { id: 'gerador', nome: 'Gerador' },
   { id: 'validador', nome: 'Validador' },
   { id: 'fake', nome: 'Dados fake' },
@@ -20,20 +20,36 @@ const ABAS = [
   { id: 'ocr', nome: 'Imagem → texto' },
 ];
 const CHAVE = 'devtools:ext:aba';
+const CHAVE_TEMA = 'devtools:ext:tema';
+const TEMAS = ['auto', 'claro', 'escuro'] as const;
+type Tema = (typeof TEMAS)[number];
+const ICONE: Record<Tema, string> = { auto: '◐', claro: '☀', escuro: '☾' };
+
+export function aplicarTema() {
+  const t = localStorage.getItem(CHAVE_TEMA);
+  const escuro = t === 'escuro' || (t !== 'claro' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset['theme'] = escuro ? 'dark' : 'light';
+}
 
 @Component({
   selector: 'ext-root',
   imports: [Gerador, Validador, Fake, JwtTool, Formatador, Diff, Cep, Ocr],
   template: `
     <div class="ferr ext">
-      <nav class="ext-abas">
-        @for (a of abas; track a.id) {
-          <button [class.on]="aba() === a.id" (click)="abrir(a.id)">{{ a.nome }}</button>
-        }
-        @if (!naAba) {
-          <button class="ext-aba-nova" title="Abrir em aba" (click)="emAba()">↗</button>
-        }
-      </nav>
+      <div class="ext-barra">
+        <nav class="ext-abas">
+          @for (a of abas; track a.id) {
+            <button [class.on]="aba() === a.id" [title]="'Alt+' + ($index + 1)" (click)="abrir(a.id)">{{ a.nome }}</button>
+          }
+        </nav>
+        <div class="ext-acoes">
+          <button [title]="'Tema: ' + tema()" (click)="alternarTema()">{{ icone[tema()] }}</button>
+          @if (!naAba) {
+            <button title="Abrir em janela (não fecha ao clicar fora)" (click)="abrirFora('janela')">⧉</button>
+            <button title="Abrir em aba" (click)="abrirFora('aba')">↗</button>
+          }
+        </div>
+      </div>
       <section class="ferr-corpo">
         @switch (aba()) {
           @case ('gerador') { <ft-gerador /> }
@@ -57,6 +73,12 @@ export class App {
   protected readonly abas = ABAS;
   protected readonly naAba = new URLSearchParams(location.search).has('aba');
   protected readonly aba = signal(this.inicial());
+  protected readonly icone = ICONE;
+  protected readonly tema = signal<Tema>((localStorage.getItem(CHAVE_TEMA) as Tema) ?? 'auto');
+
+  constructor() {
+    this.aoTrocar();
+  }
 
   private inicial() {
     const id = new URLSearchParams(location.search).get('aba') ?? localStorage.getItem(CHAVE);
@@ -66,9 +88,40 @@ export class App {
   protected abrir(id: string) {
     this.aba.set(id);
     localStorage.setItem(CHAVE, id);
+    this.aoTrocar();
   }
 
-  protected emAba() {
-    chrome.tabs.create({ url: chrome.runtime.getURL(`index.html?aba=${this.aba()}`) });
+  private aoTrocar() {
+    setTimeout(() => {
+      document.querySelector('.ext-abas .on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+      const campo = document.querySelector<HTMLElement>(
+        '.ferr-corpo textarea, .ferr-corpo input:not([type=file],[type=checkbox],[type=radio],[type=hidden],[type=range])',
+      );
+      campo?.focus();
+    }, 60);
+  }
+
+  protected abrirFora(como: 'aba' | 'janela', id = this.aba()) {
+    const url = chrome.runtime.getURL(`index.html?aba=${id}`);
+    if (como === 'aba') chrome.tabs.create({ url });
+    else chrome.windows.create({ url, type: 'popup', width: 900, height: 720 });
+    close();
+  }
+
+  protected alternarTema() {
+    const t = TEMAS[(TEMAS.indexOf(this.tema()) + 1) % TEMAS.length];
+    this.tema.set(t);
+    localStorage.setItem(CHAVE_TEMA, t);
+    aplicarTema();
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  protected atalho(e: KeyboardEvent) {
+    if (!e.altKey || e.ctrlKey || e.metaKey) return;
+    const n = Number(e.code.replace('Digit', ''));
+    if (n >= 1 && n <= ABAS.length) {
+      e.preventDefault();
+      this.abrir(ABAS[n - 1].id);
+    }
   }
 }

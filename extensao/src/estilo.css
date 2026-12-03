@@ -19,30 +19,40 @@ body:not(.ext-aba) .ext {
   overflow-y: auto;
   padding-bottom: 16px;
 }
-.ext-abas {
+.ext-barra {
   flex: none;
   display: flex;
-  gap: 4px;
   margin-bottom: 12px;
   border-bottom: 1px solid var(--borda);
 }
-.ext-abas button {
+.ext-abas {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ext-acoes {
+  flex: none;
+  display: flex;
+}
+.ext-barra button {
   all: unset;
   cursor: pointer;
   padding: 7px 12px;
   border-radius: 6px 6px 0 0;
   font-weight: 500;
   color: var(--texto-2);
+  flex: none;
+  white-space: nowrap;
 }
-.ext-abas button:hover {
+.ext-barra button:hover {
   background: var(--hover);
 }
 .ext-abas button.on {
   color: var(--acento);
   box-shadow: inset 0 -2px var(--acento);
-}
-.ext-abas .ext-aba-nova {
-  margin-left: auto;
 }
 .toast {
   position: fixed;

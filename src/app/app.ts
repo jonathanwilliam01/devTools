@@ -33,6 +33,11 @@ export class App {
   private readonly github = inject(Github);
   private readonly notificar = inject(Notificar);
   protected readonly versao = VERSAO;
+
+  protected baixarBackup() {
+    this.ui.baixar(`devtools-${hoje()}.json`, JSON.stringify(this.store.snapshot(), null, 2));
+    this.backup.marcar();
+  }
   protected readonly NAVEGADORES = [
     { nome: 'Chrome', url: 'chrome://extensions' },
     { nome: 'Edge', url: 'edge://extensions' },

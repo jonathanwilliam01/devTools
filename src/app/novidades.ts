@@ -9,6 +9,18 @@ export interface Versao {
 
 export const NOVIDADES: Versao[] = [
   {
+    versao: '1.0.35',
+    data: '2026-12-03',
+    itens: [
+      { tipo: 'melhoria', texto: 'Aviso de backup: o botão Fazer backup já exporta e baixa o JSON direto, sem abrir o painel Dados.' },
+      { tipo: 'melhoria', texto: 'Extensão: botões ⧉ (abrir em janela, não fecha ao clicar fora) e ↗ (aba).' },
+      { tipo: 'novidade', texto: 'Extensão: ao abrir, lê o texto selecionado na página (ou a área de transferência) e já cai na ferramenta certa (JWT, CEP, JSON/XML, CPF/CNPJ).' },
+      { tipo: 'novidade', texto: 'Extensão: botão direito sobre texto selecionado › Abrir seleção no devTools.' },
+      { tipo: 'melhoria', texto: 'Extensão: Alt+1…8 troca de ferramenta, foco automático no primeiro campo, abas com rolagem horizontal e tema Auto/Claro/Escuro.' },
+      { tipo: 'correcao', texto: 'Extensão: erro ao baixar imagem para o OCR agora é uma mensagem clara; páginas restritas do navegador (chrome://, loja) não tentam injeção.' },
+    ],
+  },
+  {
     versao: '1.0.33',
     data: '2026-12-02',
     itens: [

@@ -18,7 +18,7 @@
   "web_accessible_resources": [{ "resources": ["index.html", "ocr/*"], "matches": ["<all_urls>"] }],
   "background": { "service_worker": "background.js" },
   "host_permissions": ["https://viacep.com.br/*", "http://*/*", "https://*/*"],
-  "permissions": ["clipboardWrite", "contextMenus", "storage", "scripting", "activeTab"],
+  "permissions": ["clipboardWrite", "clipboardRead", "contextMenus", "storage", "scripting", "activeTab"],
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
   }

@@ -85,7 +85,7 @@
 } @else if (backup.lembrete()) {
   <div class="banner">
     {{ backup.dias() === null ? 'Nenhum backup feito ainda.' : 'Último backup há ' + backup.dias() + ' dias.' }}
-    <button class="btn mini primario" (click)="ui.painel.set('dados')">Fazer backup</button>
+    <button class="btn mini primario" (click)="baixarBackup()">Fazer backup</button>
   </div>
 }
 

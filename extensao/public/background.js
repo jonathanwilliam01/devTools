@@ -1,6 +1,11 @@
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({ id: 'ocr', title: 'Imagem → texto (devTools)', contexts: ['image'] });
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({ id: 'ocr', title: 'Imagem → texto (devTools)', contexts: ['image'] });
+    chrome.contextMenus.create({ id: 'sel', title: 'Abrir seleção no devTools', contexts: ['selection'] });
+  });
 });
+
+const RESTRITA = /^(chrome|edge|about|devtools|view-source|chrome-extension):|^https:\/\/(chrome\.google\.com\/webstore|chromewebstore\.google\.com)/;
 
 async function paraDataUrl(b) {
   const bytes = new Uint8Array(await b.arrayBuffer());
@@ -84,6 +89,7 @@ async function capturar(tab, url) {
 
 async function baixar(url, tab) {
   const erros = [];
+  const restrita = !tab?.id || !tab.url || RESTRITA.test(tab.url);
   if (!url.startsWith('blob:')) {
     try {
       return { imagem: await paraDataUrl(await daExtensao(url)) };
@@ -91,22 +97,34 @@ async function baixar(url, tab) {
       erros.push(`extensão: ${e.message}`);
     }
   }
-  try {
-    return { imagem: await daPagina(tab.id, url) };
-  } catch (e) {
-    erros.push(`página: ${e.message}`);
+  if (!restrita) {
+    try {
+      return { imagem: await daPagina(tab.id, url) };
+    } catch (e) {
+      erros.push(`página: ${e.message}`);
+    }
+    try {
+      return { imagem: await capturar(tab, url) };
+    } catch (e) {
+      erros.push(`captura: ${e.message}`);
+    }
   }
-  try {
-    return { imagem: await capturar(tab, url) };
-  } catch (e) {
-    erros.push(`captura: ${e.message}`);
-  }
-  return { imagem: url, erro: erros.join(' | ') };
+  console.warn('devTools OCR:', erros.join(' | '));
+  const motivo = restrita ? 'o navegador não deixa ler esta página' : 'o site bloqueou o download';
+  return { imagem: url, erro: `${motivo}. Salve a imagem e envie pelo botão` };
+}
+
+async function abrir(aba) {
+  chrome.windows.create({ url: chrome.runtime.getURL(`index.html?aba=${aba}`), type: 'popup', width: 900, height: 720 });
 }
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {
+  if (info.menuItemId === 'sel' && info.selectionText) {
+    await chrome.storage.session.set({ selecao: info.selectionText });
+    return abrir('auto');
+  }
   if (info.menuItemId !== 'ocr' || !info.srcUrl) return;
   const dados = await baixar(info.srcUrl, tab);
   await chrome.storage.session.set(dados);
-  chrome.windows.create({ url: chrome.runtime.getURL('index.html?aba=ocr'), type: 'popup', width: 900, height: 720 });
+  abrir('ocr');
 });
