@@ -115,7 +115,7 @@ async function baixar(url, tab) {
 }
 
 async function abrir(aba) {
-  chrome.windows.create({ url: chrome.runtime.getURL(`index.html?aba=${aba}`), type: 'popup', width: 900, height: 720 });
+  chrome.windows.create({ url: chrome.runtime.getURL(`index.html?aba=${aba}`), type: 'popup', width: 1200, height: 800 });
 }
 
 chrome.contextMenus.onClicked.addListener(async (info, tab) => {

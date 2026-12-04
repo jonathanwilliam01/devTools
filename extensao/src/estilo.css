@@ -5,7 +5,7 @@
   padding: 10px 12px 0;
 }
 body:not(.ext-aba) {
-  width: 780px;
+  width: 800px;
   height: 580px;
   overflow: hidden;
 }

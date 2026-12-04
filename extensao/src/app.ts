@@ -104,7 +104,7 @@ export class App {
   protected abrirFora(como: 'aba' | 'janela', id = this.aba()) {
     const url = chrome.runtime.getURL(`index.html?aba=${id}`);
     if (como === 'aba') chrome.tabs.create({ url });
-    else chrome.windows.create({ url, type: 'popup', width: 900, height: 720 });
+    else chrome.windows.create({ url, type: 'popup', width: 1200, height: 800 });
     close();
   }
 
