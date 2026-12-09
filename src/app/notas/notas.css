@@ -616,3 +616,85 @@ input.rapida {
     grid-template-columns: 1fr;
   }
 }
+
+.corpo.agrupado {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.lateral {
+  position: sticky;
+  top: 8px;
+  max-height: calc(100vh - 140px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 6px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--bg-elev);
+}
+.grupo,
+.item-nota {
+  font: inherit;
+  color: var(--texto);
+  background: transparent;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 6px;
+}
+.grupo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.grupo:hover,
+.item-nota:hover {
+  background: var(--hover);
+}
+.grupo .seta {
+  display: inline-block;
+  width: 12px;
+  transition: transform 0.15s;
+  transform: rotate(-90deg);
+  color: var(--texto-2);
+}
+.grupo.aberto .seta {
+  transform: none;
+}
+.grupo-nome {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.grupo small {
+  color: var(--texto-2);
+  font-weight: 400;
+}
+.item-nota {
+  padding: 4px 8px 4px 28px;
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-nota.on {
+  background: var(--acento-bg);
+  color: var(--acento);
+}
+@media (max-width: 700px) {
+  .corpo.agrupado {
+    grid-template-columns: 1fr;
+  }
+  .lateral {
+    position: static;
+    max-height: 40vh;
+  }
+}

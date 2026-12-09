@@ -8,6 +8,7 @@
   <button class="btn ghost" (click)="arquivo.click()" title="Importar notas de um JSON exportado">⇪ Importar</button>
   <input #arquivo type="file" accept=".json,application/json" hidden (change)="importar(arquivo)" />
   <button class="btn ghost" [class.on]="selecionando()" (click)="alternarSelecao()" title="Selecionar notas para exportar ou excluir">☑ Selecionar</button>
+  <button class="btn ghost" [class.on]="agrupar() === 'sim'" (click)="agrupar.set(agrupar() === 'sim' ? 'nao' : 'sim')" title="Menu lateral agrupado por tag">☷ Agrupar</button>
   <button class="btn primario" (click)="nova()" title="Nova nota (n)">+ Nova nota</button>
 </div>
 @if (selecionando()) {
@@ -29,6 +30,28 @@
   </div>
 }
 
+<div class="corpo" [class.agrupado]="agrupar() === 'sim'">
+  @if (agrupar() === 'sim') {
+    <aside class="lateral">
+      @for (g of grupos(); track g.tag) {
+        <button class="grupo" [class.aberto]="!fechadas().has(g.tag)" (click)="alternarGrupo(g.tag)">
+          <span class="seta">▾</span>
+          <span class="grupo-nome">{{ g.tag }}</span>
+          <small>{{ g.notas.length }}</small>
+        </button>
+        @if (!fechadas().has(g.tag)) {
+          @for (n of g.notas; track n.id) {
+            <button class="item-nota" [class.on]="destaque() === n.id || (vista() !== 'mural' && vista() !== 'cards' && selecionada()?.id === n.id)" (click)="irPara(n)">
+              {{ n.titulo || 'sem título' }}
+            </button>
+          }
+        }
+      } @empty {
+        <span class="dica">Nenhuma nota.</span>
+      }
+    </aside>
+  }
+  <div class="conteudo">
 @if (vista() === 'mural') {
   @if (fixadas().length) {
     <h3 class="secao">Fixadas</h3>
@@ -125,6 +148,8 @@
     }
   </div>
 }
+  </div>
+</div>
 
 <ng-template #tplNota let-n>
   <article class="nota" [attr.data-cor]="n.cor" [id]="'nota-' + n.id" [class.destaque]="destaque() === n.id" [class.marcada]="selecionando() && marcadas().has(n.id)">

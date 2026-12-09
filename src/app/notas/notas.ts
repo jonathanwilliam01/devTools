@@ -69,6 +69,31 @@ export class Notas {
   protected readonly outras = computed(() => this.filtradas().filter((n) => !n.fixada));
   protected readonly ordenadas = computed(() => [...this.fixadas(), ...this.outras()]);
 
+  protected readonly agrupar = prefSignal('devtools:notas-agrupar', 'nao' as 'sim' | 'nao', ['sim', 'nao']);
+  protected readonly fechadas = signal(new Set<string>());
+  protected readonly grupos = computed(() => {
+    const m = new Map<string, Nota[]>();
+    for (const n of this.ordenadas()) for (const t of n.tags?.length ? n.tags : [SEM_TAG]) m.set(t, [...(m.get(t) ?? []), n]);
+    return [...m]
+      .map(([tag, notas]) => ({ tag, notas: notas.sort((a, b) => a.titulo.localeCompare(b.titulo)) }))
+      .sort((a, b) => (a.tag === SEM_TAG ? 1 : b.tag === SEM_TAG ? -1 : a.tag.localeCompare(b.tag)));
+  });
+
+  alternarGrupo(tag: string) {
+    this.fechadas.update((s) => {
+      const novo = new Set(s);
+      novo.has(tag) ? novo.delete(tag) : novo.add(tag);
+      return novo;
+    });
+  }
+
+  irPara(n: Nota) {
+    this.selId.set(n.id);
+    this.destaque.set(n.id);
+    document.getElementById('nota-' + n.id)?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    setTimeout(() => this.destaque.set(null), 2000);
+  }
+
   protected readonly VISTAS = [{ v: 'mural', i: '▦', t: 'Mural' }, { v: 'cards', i: '▣', t: 'Cards (clique abre a nota)' }, ...LISTAS] as const;
   protected readonly vista = prefSignal('devtools:notas-vista', 'mural' as Vista, ['mural', 'cards', 'baixo', 'lado']);
   // nota aberta no modal da vista cards
@@ -398,11 +423,7 @@ export class Notas {
         blocos: n.blocos.map(({ id, ...b }) => ({ ...b, conteudo: this.cofre.ler({ id, conteudo: b.conteudo })! })),
       })),
     };
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' }));
-    a.download = `notas-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    this.ui.baixar(`notas-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(dados, null, 2));
     this.ui.avisar(`${notas.length} nota(s) exportada(s)`);
   }
 
@@ -495,6 +516,7 @@ const bloco = (): Bloco => ({ id: novoId(), label: '', conteudo: '' });
 
 type Vista = 'mural' | 'cards' | 'baixo' | 'lado';
 
+const SEM_TAG = 'Sem tag';
 const TIPO_EXPORT = 'devtools-notas';
 interface Exportacao {
   tipo: typeof TIPO_EXPORT;
