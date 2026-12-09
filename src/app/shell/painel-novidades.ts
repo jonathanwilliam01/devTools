@@ -6,7 +6,7 @@ import { TipoNovidade, Versao } from '../novidades';
 @Component({
   selector: 'app-painel-novidades',
   template: `
-    <div class="overlay" (mousedown)="$event.target === $event.currentTarget && fechar.emit()">
+    <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? fechar.emit() : null">
       <div
         class="dialogo novidades"
         role="dialog"

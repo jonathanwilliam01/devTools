@@ -33,7 +33,7 @@ const NOME_TIPO = Object.fromEntries(TIPOS.map((t) => [t.valor, t.label]));
   selector: 'app-apontamento',
   imports: [FormsModule],
   template: `
-    <div class="overlay" (mousedown)="$event.target === $event.currentTarget && fechar.emit()">
+    <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? fechar.emit() : null">
       <div class="dialogo apontamento" (click)="$event.stopPropagation()">
         <h2>Apontamento de {{ nomeMes() }}</h2>
         <div class="ap-linha">

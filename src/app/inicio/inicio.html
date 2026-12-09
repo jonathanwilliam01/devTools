@@ -449,7 +449,7 @@
 </ng-template>
 
 @if (notaAberta(); as nt) {
-  <div class="overlay" (mousedown)="$event.target === $event.currentTarget && notaAberta.set(null)">
+  <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? notaAberta.set(null) : null">
     <article class="dialogo nota-dialogo" [attr.data-cor]="nt.cor" (click)="$event.stopPropagation()">
       <header>
         <h2>{{ nt.titulo || 'Sem título' }}</h2>

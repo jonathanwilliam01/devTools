@@ -26,7 +26,7 @@ type Linha = { receita?: Receita; ferramenta?: Ferramenta; it?: Item };
     @if (preencher(); as p) {
       <app-preencher [texto]="p" (fechar)="fechar.emit()" />
     } @else {
-      <div class="overlay topo" (mousedown)="$event.target === $event.currentTarget && fechar.emit()">
+      <div class="overlay topo" (mousedown)="$event.target === $event.currentTarget ? fechar.emit() : null">
         <div class="dialogo paleta" (click)="$event.stopPropagation()">
           <input
             class="busca"

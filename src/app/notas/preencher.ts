@@ -19,7 +19,7 @@ export function copiarOuPreencher(ui: Ui, texto: string) {
   selector: 'app-preencher',
   imports: [FormsModule],
   template: `
-    <div class="overlay" (mousedown)="$event.target === $event.currentTarget && fechar.emit()">
+    <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? fechar.emit() : null">
       <form class="dialogo vars" (click)="$event.stopPropagation()" (ngSubmit)="confirmar()">
         <h2>Preencher e copiar</h2>
         @for (c of campos; track c.nome; let primeiro = $first) {

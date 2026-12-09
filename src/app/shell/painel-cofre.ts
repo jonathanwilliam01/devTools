@@ -7,7 +7,7 @@ import { Ui } from '../ui';
   selector: 'app-painel-cofre',
   imports: [FormsModule],
   template: `
-    <div class="overlay" (mousedown)="$event.target === $event.currentTarget && fechar.emit()">
+    <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? fechar.emit() : null">
       <form class="dialogo" (click)="$event.stopPropagation()" (ngSubmit)="enviar()">
         <h2>Senha mestra</h2>
         @if (!cofre.ativo() || trocando()) {

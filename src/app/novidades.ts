@@ -12,7 +12,8 @@ export const NOVIDADES: Versao[] = [
     versao: '1.0.36',
     data: '2026-12-09',
     itens: [
-      { tipo: 'novidade', texto: 'Notas: menu lateral agrupado por tag, com título expansível e as notas dentro, ligado por padrão (botão Agrupar liga/desliga); funciona em todas as visualizações.' },
+      { tipo: 'correcao', texto: 'Clicar nos campos dos modais (tarefa, nota, card e demais) volta a dar foco; antes só o Tab funcionava.' },
+      { tipo: 'novidade', texto: 'Notas: menu lateral agrupado por tag, com título expansível e as notas dentro, ligado por padrão (botão Agrupar liga/desliga); todos os grupos começam recolhidos e só um fica aberto por vez, mostrando os títulos das notas; funciona em todas as visualizações.' },
       { tipo: 'novidade', texto: 'Sino de notificações no topo: registra criação, exclusão e mudança de status de tarefas, notas e cards, com atalho para a tela.' },
       { tipo: 'novidade', texto: 'Aviso na tela ao criar e excluir tarefa, nota e card do histórico.' },
       { tipo: 'correcao', texto: 'Selecionar/copiar texto do título e soltar o mouse fora da janela não fecha mais o modal (tarefa, nota, card e demais painéis).' },

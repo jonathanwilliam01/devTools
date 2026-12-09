@@ -70,7 +70,7 @@ export class Notas {
   protected readonly ordenadas = computed(() => [...this.fixadas(), ...this.outras()]);
 
   protected readonly agrupar = prefSignal('devtools:notas-agrupar-v2', 'sim' as 'sim' | 'nao', ['sim', 'nao']);
-  protected readonly fechadas = signal(new Set<string>());
+  protected readonly aberto = signal<string | null>(null);
   protected readonly grupos = computed(() => {
     const m = new Map<string, Nota[]>();
     for (const n of this.ordenadas()) for (const t of n.tags?.length ? n.tags : [SEM_TAG]) m.set(t, [...(m.get(t) ?? []), n]);
@@ -80,11 +80,7 @@ export class Notas {
   });
 
   alternarGrupo(tag: string) {
-    this.fechadas.update((s) => {
-      const novo = new Set(s);
-      novo.has(tag) ? novo.delete(tag) : novo.add(tag);
-      return novo;
-    });
+    this.aberto.update((a) => (a === tag ? null : tag));
   }
 
   irPara(n: Nota) {

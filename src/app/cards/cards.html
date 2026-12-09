@@ -246,7 +246,7 @@
 }
 
 @if (form(); as f) {
-  <div class="overlay" (mousedown)="$event.target === $event.currentTarget && form.set(null)">
+  <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? form.set(null) : null">
     <form class="dialogo" (click)="$event.stopPropagation()" (ngSubmit)="salvar()" (keydown.control.enter)="salvar()">
       <h2>{{ f.numero ? 'Card #' + f.numero : 'Novo card' }}</h2>
       <div class="grade">
@@ -308,7 +308,7 @@
 }
 
 @if (painelSistemas()) {
-  <div class="overlay" (mousedown)="$event.target === $event.currentTarget && painelSistemas.set(false)">
+  <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? painelSistemas.set(false) : null">
     <div class="dialogo sistemas" (click)="$event.stopPropagation()">
       <h2>Sistemas</h2>
       <p class="dica">
@@ -371,7 +371,7 @@
 }
 
 @if (painelResumo()) {
-  <div class="overlay" (mousedown)="$event.target === $event.currentTarget && painelResumo.set(false)">
+  <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? painelResumo.set(false) : null">
     <div class="dialogo resumo-daily" (click)="$event.stopPropagation()">
       <h2>Resumo de concluídos</h2>
       <div class="linha-resumo">
