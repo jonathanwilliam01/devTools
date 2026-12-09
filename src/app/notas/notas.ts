@@ -69,7 +69,7 @@ export class Notas {
   protected readonly outras = computed(() => this.filtradas().filter((n) => !n.fixada));
   protected readonly ordenadas = computed(() => [...this.fixadas(), ...this.outras()]);
 
-  protected readonly agrupar = prefSignal('devtools:notas-agrupar', 'nao' as 'sim' | 'nao', ['sim', 'nao']);
+  protected readonly agrupar = prefSignal('devtools:notas-agrupar-v2', 'sim' as 'sim' | 'nao', ['sim', 'nao']);
   protected readonly fechadas = signal(new Set<string>());
   protected readonly grupos = computed(() => {
     const m = new Map<string, Nota[]>();
