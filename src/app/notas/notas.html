@@ -235,7 +235,7 @@
 </ng-template>
 
 @if (aberta(); as n) {
-  <div class="overlay" (click)="abertaId.set(null)">
+  <div class="overlay" (mousedown)="$event.target === $event.currentTarget && abertaId.set(null)">
     <div class="dialogo modal-nota" (click)="$event.stopPropagation()">
       <button class="btn mini ghost fechar" (click)="abertaId.set(null)" title="Fechar (Esc)">✕</button>
       <ng-container *ngTemplateOutlet="tplNota; context: { $implicit: n }" />
@@ -244,7 +244,7 @@
 }
 
 @if (form(); as f) {
-  <div class="overlay" (click)="salvar()">
+  <div class="overlay" (mousedown)="$event.target === $event.currentTarget && salvar()">
     <form class="dialogo" [attr.data-cor]="f.cor" (click)="$event.stopPropagation()" (ngSubmit)="salvar()" (keydown.control.enter)="salvar()">
       <input class="titulo" name="titulo" [(ngModel)]="f.titulo" (ngModelChange)="semTitulo.set(false)" [class.erro]="semTitulo()" placeholder="Título (obrigatório)" required autofocus />
       <input class="tags-edit" name="tags" [ngModel]="tagsTxt()" (ngModelChange)="tagsTxt.set($event)" placeholder="Tags separadas por vírgula (ex.: Jucesp, SQL)" list="tags-notas" />
@@ -339,7 +339,7 @@
 }
 
 @if (verLixeira()) {
-  <div class="overlay" (click)="verLixeira.set(false)">
+  <div class="overlay" (mousedown)="$event.target === $event.currentTarget && verLixeira.set(false)">
     <div class="dialogo lixeira" (click)="$event.stopPropagation()">
       <h2>Lixeira</h2>
       <p class="dica">Notas removidas somem de vez depois de {{ DIAS_LIXEIRA }} dias.</p>
@@ -366,7 +366,7 @@
 }
 
 @if (versoesDe(); as n) {
-  <div class="overlay" (click)="versoesDe.set(null)">
+  <div class="overlay" (mousedown)="$event.target === $event.currentTarget && versoesDe.set(null)">
     <div class="dialogo versoes" (click)="$event.stopPropagation()">
       <h2>Versões de "{{ n.titulo }}"</h2>
       <p class="dica">Cada alteração guarda a versão anterior neste navegador (últimas 30). Ctrl+Z fora de campo desfaz a última.</p>

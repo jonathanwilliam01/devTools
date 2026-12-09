@@ -202,7 +202,7 @@
 }
 
 @if (form(); as f) {
-  <div class="overlay" (click)="form.set(null)">
+  <div class="overlay" (mousedown)="$event.target === $event.currentTarget && form.set(null)">
     <form class="dialogo" (click)="$event.stopPropagation()" (ngSubmit)="salvar()" (keydown.control.enter)="salvar()">
       <h2>{{ existe(f) ? 'Editar tarefa' : 'Nova tarefa' }}</h2>
       <label class="campo">
@@ -312,7 +312,7 @@
 </ng-template>
 
 @if (concluindo(); as c) {
-  <div class="overlay" (click)="concluindo.set(null)">
+  <div class="overlay" (mousedown)="$event.target === $event.currentTarget && concluindo.set(null)">
     <form class="dialogo concluir" (click)="$event.stopPropagation()" (ngSubmit)="salvarTrabalho(true)" (keydown.control.enter)="salvarTrabalho(true)">
       <h2>Concluído: #{{ c.numeroCard }}</h2>
       <p class="dica">{{ c.titulo }}</p>

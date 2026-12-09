@@ -42,12 +42,44 @@
         <span class="ponto"></span>
       }
     </button>
-    <button class="btn ghost icone" (click)="ui.painel.set('cofre')" [title]="cofre.ativo() ? (cofre.bloqueado() ? 'Cofre bloqueado' : 'Cofre aberto') : 'Senha mestra'">
-      {{ cofre.ativo() && !cofre.bloqueado() ? '🔓' : '🔒' }}
+    <button class="btn ghost icone gi-btn" (click)="ui.painel.set('cofre')" [title]="cofre.ativo() ? (cofre.bloqueado() ? 'Cofre bloqueado' : 'Cofre aberto') : 'Senha mestra'">
+      @if (cofre.ativo() && !cofre.bloqueado()) {
+        <svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1s3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z"/></svg>
+      } @else {
+        <svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zM9 8V6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9z"/></svg>
+      }
     </button>
+    <span class="sino-box">
+      <button class="btn ghost icone gi-btn sino" (click)="alternarSino(); $event.stopPropagation()" title="Notificações">
+        <svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+        @if (registro.naoLidos()) {
+          <span class="alerta-nav sino-n">{{ registro.naoLidos() > 99 ? '99+' : registro.naoLidos() }}</span>
+        }
+      </button>
+      @if (menuSino()) {
+        <div class="menu menu-sino" (click)="$event.stopPropagation()">
+          <div class="sino-topo">
+            <b>Notificações</b>
+            @if (registro.itens().length) {
+              <button class="btn mini ghost" (click)="registro.limpar()">Limpar</button>
+            }
+          </div>
+          @for (m of registro.itens(); track m.id) {
+            <button class="mov" (click)="abrirMov(m.rota)">
+              <span class="mov-ico" [attr.data-tipo]="m.tipo">{{ m.tipo === 'criado' ? '＋' : m.tipo === 'excluido' ? '✕' : '↔' }}</span>
+              <span class="mov-txt">{{ m.texto }}<small>{{ quando(m.em) }}</small></span>
+            </button>
+          } @empty {
+            <p class="mov-vazio">Nada por aqui ainda.</p>
+          }
+        </div>
+      }
+    </span>
     <button class="btn ghost icone atalhos-btn" (click)="ui.painel.set('atalhos')" title="Atalhos (?)">⌨</button>
     <span class="tema">
-      <button class="btn ghost icone" (click)="menuTema.set(!menuTema()); $event.stopPropagation()" title="Tema">◐</button>
+      <button class="btn ghost icone gi-btn" (click)="menuTema.set(!menuTema()); $event.stopPropagation()" title="Tema">
+        <svg class="gi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18V4c4.41 0 8 3.59 8 8s-3.59 8-8 8z"/></svg>
+      </button>
       @if (menuTema()) {
         <div class="menu menu-tema" (click)="$event.stopPropagation()">
           <div class="seg">
@@ -104,7 +136,7 @@
     <app-paleta (fechar)="ui.painel.set(null)" />
   }
   @case ('compartilhar') {
-    <div class="overlay" (click)="ui.painel.set(null)">
+    <div class="overlay" (mousedown)="$event.target === $event.currentTarget && ui.painel.set(null)">
       <div class="dialogo compartilhar" (click)="$event.stopPropagation()">
         <h2>Compartilhar</h2>
         <p class="sub">Escolha os menus que quem abrir o link vai ver. Os demais ficam escondidos (podem ser reativados em Dados). Nenhum dado seu vai no link.</p>
@@ -125,7 +157,7 @@
     </div>
   }
   @case ('extensao') {
-    <div class="overlay" (click)="ui.painel.set(null)">
+    <div class="overlay" (mousedown)="$event.target === $event.currentTarget && ui.painel.set(null)">
       <div class="dialogo extensao" (click)="$event.stopPropagation()">
         <h2>Extensão do navegador</h2>
         <p class="sub">Gerador, Dados fake, JWT, Formatador, Comparar textos, CEP e Imagem → texto em um popup (Chrome e Edge). Abre com <kbd>Ctrl</kbd> + <kbd>Space</kbd>.</p>
@@ -151,7 +183,7 @@
     </div>
   }
   @case ('atalhos') {
-    <div class="overlay" (click)="ui.painel.set(null)">
+    <div class="overlay" (mousedown)="$event.target === $event.currentTarget && ui.painel.set(null)">
       <div class="dialogo atalhos" (click)="$event.stopPropagation()">
         <h2>Atalhos</h2>
         <h3>Geral</h3>

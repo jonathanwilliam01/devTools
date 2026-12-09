@@ -12,7 +12,7 @@ import { Router } from '@angular/router';
   selector: 'app-painel-dados',
   imports: [FormsModule],
   template: `
-    <div class="overlay" (click)="fechar.emit()">
+    <div class="overlay" (mousedown)="$event.target === $event.currentTarget && fechar.emit()">
       <div class="dialogo" (click)="$event.stopPropagation()">
         <h2>Dados e backup</h2>
 

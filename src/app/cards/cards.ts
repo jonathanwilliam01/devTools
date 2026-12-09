@@ -353,7 +353,6 @@ export class Cards {
     this.ano.set(+f.data.slice(0, 4));
     this.selId.set(id);
     this.form.set(null);
-    this.ui.avisar('Card salvo');
   }
 
   remover(c: Card) {

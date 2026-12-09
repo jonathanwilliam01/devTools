@@ -15,6 +15,7 @@ import { Paleta } from './shell/paleta';
 import { NOVIDADES, marcarVisto, pendentes } from './novidades';
 import { iniciarPonte } from './ponte';
 import { Notificar } from './notificar';
+import { Registro } from './registro';
 import { ATALHOS_EMBRAS } from './contexto';
 
 @Component({
@@ -22,7 +23,7 @@ import { ATALHOS_EMBRAS } from './contexto';
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
-  host: { '(document:keydown)': 'tecla($event)', '(document:click)': 'menuTema.set(false)' },
+  host: { '(document:keydown)': 'tecla($event)', '(document:click)': 'menuTema.set(false); menuSino.set(false)' },
 })
 export class App {
   protected readonly store = inject(Store);
@@ -32,6 +33,7 @@ export class App {
   private readonly router = inject(Router);
   private readonly github = inject(Github);
   private readonly notificar = inject(Notificar);
+  protected readonly registro = inject(Registro);
   protected readonly versao = VERSAO;
 
   protected baixarBackup() {
@@ -55,6 +57,26 @@ export class App {
   // modo efetivo (auto segue o sistema)
   protected readonly modo = signal<'dark' | 'light'>('dark');
   protected readonly menuTema = signal(false);
+  protected readonly menuSino = signal(false);
+
+  protected alternarSino() {
+    this.menuTema.set(false);
+    const abrir = !this.menuSino();
+    this.menuSino.set(abrir);
+    if (abrir) this.registro.marcarLidas();
+  }
+
+  protected abrirMov(rota: string) {
+    this.menuSino.set(false);
+    this.router.navigateByUrl(rota);
+  }
+
+  protected quando(iso: string) {
+    const d = new Date(iso);
+    const hojeStr = new Date().toDateString();
+    const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    return d.toDateString() === hojeStr ? `hoje ${hora}` : `${d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })} ${hora}`;
+  }
   // abre sozinho na primeira carga de uma versão nova ou do dia, em qualquer tela
   protected readonly novidades = signal(pendentes(VERSAO.numero));
   protected readonly atrasadas = computed(
@@ -255,6 +277,7 @@ export class App {
       if (this.novidades().length) return this.fecharNovidades();
       this.ui.painel.set(null);
       this.menuTema.set(false);
+      this.menuSino.set(false);
       this.ui.atalhos.next('esc');
       return;
     }

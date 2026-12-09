@@ -1,6 +1,8 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { ATALHOS_EMBRAS } from './contexto';
-import { Card, Config, DIAS_LIXEIRA, Dados, MENUS, Nota, Receita, Removida, Sistema, Tarefa, chaveNome, hoje, mudarStatus, novoId, partes, semKanban } from './models';
+import { Registro } from './registro';
+import { Ui } from './ui';
+import { COLUNAS, Card, Config, DIAS_LIXEIRA, Dados, MENUS, Nota, Receita, Removida, Sistema, Status, Tarefa, chaveNome, hoje, mudarStatus, novoId, partes, semKanban } from './models';
 import { StatusCookie, lerCookies, salvarCookies } from './persist';
 import { Issue } from './github';
 import { guardarVersao, mudouConteudo } from './notas/versoes';
@@ -10,6 +12,8 @@ const CHAVE = 'devtools:dados';
 
 @Injectable({ providedIn: 'root' })
 export class Store {
+  private readonly registro = inject(Registro);
+  private readonly ui = inject(Ui);
   readonly cards = signal<Card[]>([]);
   readonly sistemas = signal<Sistema[]>([]);
   readonly notas = signal<Nota[]>([]);
@@ -129,16 +133,21 @@ export class Store {
   }
 
   salvarCard(c: Card) {
+    const existe = this.cards().some((x) => x.id === c.id);
     this.cards.update((l) => upsert(l, { ...c, sistema: this.garantirSistemas(c.sistema) }));
     // card registrado conclui a tarefa com o mesmo número
     if (this.tarefas().some((t) => t.numeroCard === c.numero && t.status !== 'done')) {
-      this.tarefas.update((l) =>
-        l.map((t) => (t.numeroCard === c.numero && t.status !== 'done' ? { ...mudarStatus(t, 'done'), concluido: c.data || hoje() } : t)),
+      this.setTarefas(
+        this.tarefas().map((t) => (t.numeroCard === c.numero && t.status !== 'done' ? { ...mudarStatus(t, 'done'), concluido: c.data || hoje() } : t)),
       );
     }
+    if (existe) this.registro.avisar('movido', `Card #${c.numero} atualizado`, '/cards');
+    else this.registro.avisar('criado', `Card #${c.numero} criado`, '/cards');
   }
   removerCard(id: string) {
+    const c = this.cards().find((x) => x.id === id);
     this.cards.update((l) => l.filter((x) => x.id !== id));
+    if (c) this.registro.avisar('excluido', `Card #${c.numero} excluído`, '/cards');
   }
 
   // "Campo: valor" (label, quadro ou corpo) vai direto; label solta usa o mapa aprendido ou os valores já usados
@@ -265,14 +274,16 @@ export class Store {
   // estado anterior das notas alteradas nesta sessão, para o Ctrl+Z
   private readonly desfazerNotas: Nota[] = [];
 
-  salvarNota(n: Nota) {
+  salvarNota(n: Nota, restaurando = false) {
     const ant = this.notas().find((x) => x.id === n.id);
     if (ant && mudouConteudo(ant, n)) {
       guardarVersao(ant);
       this.desfazerNotas.push(ant);
       if (this.desfazerNotas.length > 50) this.desfazerNotas.shift();
     }
+    const nova = !ant;
     this.notas.update((l) => upsert(l, n));
+    if (nova && !restaurando) this.registro.avisar('criado', `Nota "${n.titulo}" criada`, '/notas');
   }
 
   // volta a última alteração de nota (a nota precisa ainda existir)
@@ -291,12 +302,14 @@ export class Store {
     if (!n) return;
     this.notas.update((l) => l.filter((x) => x.id !== id));
     this.lixeira.update((l) => [{ nota: n, removido: new Date().toISOString() }, ...l.filter((r) => r.nota.id !== id)]);
+    this.registro.registrar('excluido', `Nota "${n.titulo}" excluída`, '/notas');
   }
   restaurarNota(id: string) {
     const r = this.lixeira().find((x) => x.nota.id === id);
     if (!r) return;
     this.lixeira.update((l) => l.filter((x) => x !== r));
-    this.salvarNota(r.nota);
+    this.salvarNota(r.nota, true);
+    this.registro.registrar('movido', `Nota "${r.nota.titulo}" restaurada`, '/notas');
   }
   excluirDaLixeira(id?: string) {
     this.lixeira.update((l) => (id ? l.filter((x) => x.nota.id !== id) : []));
@@ -310,13 +323,28 @@ export class Store {
   }
 
   salvarTarefa(t: Tarefa) {
-    this.tarefas.update((l) => upsert(l, t));
+    this.setTarefas(upsert(this.tarefas(), t));
   }
   removerTarefa(id: string) {
-    this.tarefas.update((l) => l.filter((x) => x.id !== id));
+    this.setTarefas(this.tarefas().filter((x) => x.id !== id));
   }
-  setTarefas(l: Tarefa[]) {
-    this.tarefas.set(l);
+  setTarefas(depois: Tarefa[]) {
+    const antes = this.tarefas();
+    this.tarefas.set(depois);
+    const ids = new Set(antes.map((t) => t.id));
+    const novos = new Set(depois.map((t) => t.id));
+    const criadas = depois.filter((t) => !ids.has(t.id));
+    const excluidas = antes.filter((t) => !novos.has(t.id));
+    const titulo = (t: Tarefa) => (t.titulo.trim() ? `"${t.titulo}"` : '(sem título)');
+    criadas.forEach((t) => this.registro.registrar('criado', `Tarefa ${titulo(t)} criada`, '/tarefas'));
+    excluidas.forEach((t) => this.registro.registrar('excluido', `Tarefa ${titulo(t)} excluída`, '/tarefas'));
+    const mapa = new Map(antes.map((t) => [t.id, t]));
+    for (const t of depois) {
+      const a = mapa.get(t.id);
+      if (a && a.status !== t.status) this.registro.registrar('movido', `Tarefa ${titulo(t)}: ${nomeStatus(a.status)} → ${nomeStatus(t.status)}`, '/tarefas');
+    }
+    if (criadas.length) this.ui.avisar(criadas.length === 1 ? 'Tarefa criada' : `${criadas.length} tarefas criadas`);
+    if (excluidas.length) this.ui.avisar(excluidas.length === 1 ? 'Tarefa excluída' : `${excluidas.length} tarefas excluídas`);
   }
 }
 
@@ -324,6 +352,8 @@ function upsert<T extends { id: string }>(lista: T[], item: T): T[] {
   const i = lista.findIndex((x) => x.id === item.id);
   return i < 0 ? [...lista, item] : lista.map((x, j) => (j === i ? item : x));
 }
+
+const nomeStatus = (s: Status) => COLUNAS.find((c) => c.status === s)?.titulo ?? s;
 
 const unicos = (l: string[]) => [...new Set(l)];
 
