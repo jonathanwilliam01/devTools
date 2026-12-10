@@ -122,7 +122,10 @@ import { TipoNovidade, Versao } from '../novidades';
       color: #fff;
     }
     .flag[data-tipo='novidade'] {
-      background: var(--acento);
+      background: #2f6fde;
+    }
+    :host-context([data-theme='dark']) .flag[data-tipo='novidade'] {
+      background: #6fa3ff;
     }
     .flag[data-tipo='melhoria'] {
       background: var(--p-baixa);

@@ -55,6 +55,7 @@ export interface Tarefa {
   status: Status;
   prioridade: Prioridade;
   tipo: Tipo;
+  tags?: string[];
   numeroCard?: number | null;
   prazo?: string | null;
   criado: string;

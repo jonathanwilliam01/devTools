@@ -33,6 +33,9 @@ export class Tarefas {
   protected readonly tipo = signal<Tipo | ''>('');
   protected readonly prioridade = signal<Prioridade | ''>('');
   protected readonly rapida = signal('');
+  protected readonly tagsSel = signal<string[]>([]);
+  protected readonly verTags = signal(false);
+  protected readonly tagsTxt = signal('');
   protected readonly form = signal<Tarefa | null>(null);
   protected readonly verHtml = signal(true);
   // tarefa de card recém-concluída esperando o "trabalho executado"
@@ -54,12 +57,18 @@ export class Tarefas {
     return l.find((t) => t.id === this.selId()) ?? l[0] ?? null;
   });
 
+  protected readonly todasTags = computed(() =>
+    [...new Set(this.store.tarefas().flatMap((t) => t.tags ?? []))].sort((a, b) => a.localeCompare(b)),
+  );
+
   private readonly visivel = (t: Tarefa) => {
     const b = this.busca().toLowerCase().trim();
+    const sel = this.tagsSel();
     return (
+      (!sel.length || sel.some((x) => t.tags?.includes(x))) &&
       (!this.tipo() || t.tipo === this.tipo()) &&
       (!this.prioridade() || t.prioridade === this.prioridade()) &&
-      (!b || `${t.titulo} ${t.descricao} ${t.numeroCard ?? ''}`.toLowerCase().includes(b))
+      (!b || `${t.titulo} ${t.descricao} ${t.numeroCard ?? ''} ${(t.tags ?? []).join(' ')}`.toLowerCase().includes(b))
     );
   };
 
@@ -88,6 +97,10 @@ export class Tarefas {
     const l = [...cont].sort((a, b) => b[1] - a[1]);
     return { total: l.reduce((s, [, n]) => s + n, 0), texto: l.map(([p, n]) => `${p}: ${n}`).join('\n') };
   });
+
+  alternarTag(t: string) {
+    this.tagsSel.update((l) => (l.includes(t) ? l.filter((x) => x !== t) : [...l, t]));
+  }
 
   protected readonly atrasadas = computed(
     () => this.store.tarefas().filter((t) => t.status !== 'done' && t.prazo && t.prazo < hoje()).length,
@@ -200,6 +213,7 @@ export class Tarefas {
   }
 
   nova(status: Status = 'todo') {
+    this.tagsTxt.set(this.tagsSel().join(', '));
     this.form.set({
       id: novoId(),
       titulo: '',
@@ -215,6 +229,7 @@ export class Tarefas {
 
   editar(t: Tarefa) {
     this.verHtml.set(true);
+    this.tagsTxt.set((t.tags ?? []).join(', '));
     this.novoItem.set('');
     this.form.set({ ...t, checklist: (t.checklist ?? []).map((i) => ({ ...i })) });
   }
@@ -246,6 +261,7 @@ export class Tarefas {
       titulo: f.titulo.trim(),
       numeroCard: f.numeroCard ? +f.numeroCard : null,
       prazo: f.prazo || null,
+      tags: this.tagsTxt().split(',').map((x) => x.trim()).filter((x, i, a) => x && a.indexOf(x) === i),
       pessoa: f.tipo === 'ajuda' ? f.pessoa?.trim() || undefined : undefined,
       checklist: f.checklist?.length ? f.checklist : undefined,
     };

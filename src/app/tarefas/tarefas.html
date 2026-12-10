@@ -19,6 +19,9 @@
       <option [value]="p.valor">{{ p.label }}</option>
     }
   </select>
+  <button class="btn" [class.on]="verTags() || tagsSel().length" (click)="verTags.set(!verTags())" title="Filtrar por tags">
+    🏷 Tags@if (tagsSel().length) { ({{ tagsSel().length }}) }
+  </button>
   @if (atrasadas()) {
     <span class="tag atrasada">{{ atrasadas() }} atrasada(s)</span>
   }
@@ -28,6 +31,19 @@
   <app-vistas class="fim" [opcoes]="VISTAS" [(vista)]="vista" [comTexto]="false" />
   <button class="btn primario" (click)="nova()" title="Nova tarefa (n)">+ Nova tarefa</button>
 </div>
+
+@if (verTags()) {
+  <div class="filtro-tags">
+    @for (t of todasTags(); track t) {
+      <button class="chip" [class.on]="tagsSel().includes(t)" (click)="alternarTag(t)">{{ t }}</button>
+    } @empty {
+      <span class="dica">Nenhuma tag ainda. Adicione na edição da tarefa.</span>
+    }
+    @if (tagsSel().length) {
+      <button class="chip limpar" (click)="tagsSel.set([])">Limpar</button>
+    }
+  </div>
+}
 
 @if (vista() === 'quadro') {
 <div class="quadro" cdkDropListGroup>
@@ -64,6 +80,13 @@
               }
             </div>
             <h4>{{ t.titulo }}</h4>
+            @if (t.tags?.length) {
+              <div class="tarefa-tags">
+                @for (x of t.tags; track x) {
+                  <span class="chip mini">{{ x }}</span>
+                }
+              </div>
+            }
             <div class="extras">
               @if (campo(t, 'Cliente'); as c) {
                 <span title="Cliente">🏛 {{ c }}</span>
@@ -130,6 +153,9 @@
                   #{{ t.numeroCard }}
                 }
               </span>
+              @if (t.tags?.length) {
+                <span class="tarefa-tags">@for (x of t.tags; track x) {<span class="chip mini">{{ x }}</span>}</span>
+              }
               <span class="lp-resumo">{{ label(TIPOS, t.tipo) }} · {{ label(PRIORIDADES, t.prioridade) }}@if (resumo(t); as r) { · {{ r }}}</span>
             </li>
           }
@@ -162,6 +188,13 @@
             }
           </div>
           <h3 (dblclick)="editar(t)">{{ t.titulo }}</h3>
+          @if (t.tags?.length) {
+            <div class="tarefa-tags">
+              @for (x of t.tags; track x) {
+                <span class="chip mini">{{ x }}</span>
+              }
+            </div>
+          }
           <div class="seg status">
             @for (c of COLUNAS; track c.status) {
               <button class="btn mini ghost" [class.on]="t.status === c.status" (click)="mover(t, c.status)">{{ c.titulo }}</button>
@@ -254,6 +287,15 @@
           </label>
         }
       </div>
+      <label class="campo">
+        Tags
+        <input name="tags" [ngModel]="tagsTxt()" (ngModelChange)="tagsTxt.set($event)" placeholder="Separadas por vírgula (ex.: Jucesp, SQL)" list="tags-tarefas" />
+        <datalist id="tags-tarefas">
+          @for (t of todasTags(); track t) {
+            <option [value]="t"></option>
+          }
+        </datalist>
+      </label>
       <div class="campo">
         Checklist
         <ul class="checklist edit">
