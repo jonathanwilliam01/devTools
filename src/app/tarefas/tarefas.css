@@ -49,6 +49,7 @@
 .ver-todas {
   width: 100%;
   margin-top: 6px;
+  justify-content: center;
 }
 
 .lista {

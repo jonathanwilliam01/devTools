@@ -127,7 +127,7 @@
         }
       </div>
       @if (colunas()[col.status].length > LIMITE) {
-        <button class="btn mini ghost ver-todas" (click)="alternarColuna(col.status)">
+        <button class="btn mini primario ver-todas" (click)="alternarColuna(col.status)">
           {{ abertas().includes(col.status) ? 'Ver menos' : 'Ver todas (' + colunas()[col.status].length + ')' }}
         </button>
       }
