@@ -19,9 +19,20 @@
       <option [value]="p.valor">{{ p.label }}</option>
     }
   </select>
-  <button class="btn" [class.on]="verTags() || tagsSel().length" (click)="verTags.set(!verTags())" title="Filtrar por tags">
-    🏷 Tags@if (tagsSel().length) { ({{ tagsSel().length }}) }
-  </button>
+  <div class="tags-menu">
+    <button class="btn" [class.on]="verTags() || tagsSel().length" (click)="verTags.set(!verTags())" title="Filtrar por tag">
+      🏷 Tags ▾
+    </button>
+    @if (verTags()) {
+      <div class="tags-lista">
+        @for (t of todasTags(); track t) {
+          <button [class.on]="tagsSel().includes(t)" (click)="alternarTag(t); verTags.set(false)">{{ t }}</button>
+        } @empty {
+          <span class="dica">Nenhuma tag ainda</span>
+        }
+      </div>
+    }
+  </div>
   @if (atrasadas()) {
     <span class="tag atrasada">{{ atrasadas() }} atrasada(s)</span>
   }
@@ -32,15 +43,13 @@
   <button class="btn primario" (click)="nova()" title="Nova tarefa (n)">+ Nova tarefa</button>
 </div>
 
-@if (verTags()) {
+@if (tagsSel().length) {
   <div class="filtro-tags">
-    @for (t of todasTags(); track t) {
-      <button class="chip" [class.on]="tagsSel().includes(t)" (click)="alternarTag(t)">{{ t }}</button>
-    } @empty {
-      <span class="dica">Nenhuma tag ainda. Adicione na edição da tarefa.</span>
+    @for (t of tagsSel(); track t) {
+      <button class="chip on" (click)="alternarTag(t)" title="Remover filtro">Tag filtrada: {{ t }} ✕</button>
     }
-    @if (tagsSel().length) {
-      <button class="chip limpar" (click)="tagsSel.set([])">Limpar</button>
+    @if (tagsSel().length > 1) {
+      <button class="chip" (click)="tagsSel.set([])">Limpar</button>
     }
   </div>
 }
@@ -65,7 +74,7 @@
         [cdkDropListData]="colunas()[col.status]"
         (cdkDropListDropped)="soltar($event, col.status)"
       >
-        @for (t of colunas()[col.status]; track t.id) {
+        @for (t of exibidas()[col.status]; track t.id) {
           <article class="tarefa" cdkDrag [cdkDragStartDelay]="{ touch: 300, mouse: 0 }" [cdkDragData]="t" [attr.data-prioridade]="t.prioridade" (click)="editar(t)">
             <div class="tags">
               <span class="tag tipo" [attr.data-tipo]="t.tipo">{{ label(TIPOS, t.tipo) }}</span>
@@ -117,6 +126,11 @@
           <p class="vazia">Arraste aqui</p>
         }
       </div>
+      @if (colunas()[col.status].length > LIMITE) {
+        <button class="btn mini ghost ver-todas" (click)="alternarColuna(col.status)">
+          {{ abertas().includes(col.status) ? 'Ver menos' : 'Ver todas (' + colunas()[col.status].length + ')' }}
+        </button>
+      }
     </section>
   }
 </div>

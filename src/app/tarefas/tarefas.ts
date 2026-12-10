@@ -1,4 +1,4 @@
-import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
@@ -80,6 +80,19 @@ export class Tarefas {
     >;
   });
 
+  protected readonly LIMITE = 5;
+  protected readonly abertas = signal<Status[]>([]);
+  protected readonly exibidas = computed(() => {
+    const ab = this.abertas();
+    return Object.fromEntries(
+      COLUNAS.map((c) => [c.status, ab.includes(c.status) ? this.colunas()[c.status] : this.colunas()[c.status].slice(0, this.LIMITE)]),
+    ) as Record<Status, Tarefa[]>;
+  });
+
+  alternarColuna(s: Status) {
+    this.abertas.update((l) => (l.includes(s) ? l.filter((x) => x !== s) : [...l, s]));
+  }
+
   private readonly registrados = computed(() => new Set(this.store.cards().map((c) => c.numero)));
   protected readonly pessoas = computed(() =>
     [...new Set(this.store.tarefas().filter((t) => t.tipo === 'ajuda').map(pessoaTarefa).filter(Boolean))].sort(),
@@ -97,6 +110,11 @@ export class Tarefas {
     const l = [...cont].sort((a, b) => b[1] - a[1]);
     return { total: l.reduce((s, [, n]) => s + n, 0), texto: l.map(([p, n]) => `${p}: ${n}`).join('\n') };
   });
+
+  @HostListener('document:click', ['$event'])
+  protected fecharTags(e: Event) {
+    if (this.verTags() && !(e.target as Element).closest('.tags-menu')) this.verTags.set(false);
+  }
 
   alternarTag(t: string) {
     this.tagsSel.update((l) => (l.includes(t) ? l.filter((x) => x !== t) : [...l, t]));

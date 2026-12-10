@@ -46,6 +46,11 @@
   margin-left: auto;
   font-size: 16px;
 }
+.ver-todas {
+  width: 100%;
+  margin-top: 6px;
+}
+
 .lista {
   min-height: 80px;
   display: grid;
@@ -392,4 +397,41 @@ li.item[data-status='done'] .lp-titulo {
 .lp-lista .tarefa-tags {
   grid-column: 1 / -1;
   margin: 0;
+}
+.tags-menu {
+  position: relative;
+}
+.tags-lista {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  min-width: 180px;
+  max-height: 280px;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: var(--bg-elev);
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+}
+.tags-lista button {
+  font: inherit;
+  text-align: left;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--texto);
+  cursor: pointer;
+}
+.tags-lista button:hover,
+.tags-lista button.on {
+  background: var(--acento-bg);
+  color: var(--acento);
+}
+.tags-lista .dica {
+  padding: 6px 10px;
 }

@@ -12,7 +12,8 @@ export const NOVIDADES: Versao[] = [
     versao: '1.0.37',
     data: '2026-12-10',
     itens: [
-      { tipo: 'novidade', texto: 'Tarefas com tags: campo de tags na tarefa (com sugestão das já usadas), tags nos cards e botão Tags no topo para filtrar por uma ou mais tags.' },
+      { tipo: 'melhoria', texto: 'Tarefas: quadro mostra 5 por coluna; "Ver todas" em cada coluna expande só aquela coluna.' },
+      { tipo: 'novidade', texto: 'Tarefas com tags: campo de tags na tarefa (com sugestão das já usadas), tags nos cards e dropdown Tags no topo com as tags existentes; a tag escolhida aparece abaixo como "Tag filtrada".' },
       { tipo: 'correcao', texto: 'Patch notes: selo "Novidade" agora é sempre azul, independente da cor do tema.' },
     ],
   },
