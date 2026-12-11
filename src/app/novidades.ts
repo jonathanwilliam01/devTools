@@ -9,6 +9,13 @@ export interface Versao {
 
 export const NOVIDADES: Versao[] = [
   {
+    versao: '1.0.38',
+    data: '2026-12-11',
+    itens: [
+      { tipo: 'novidade', texto: 'Checklist da tarefa: arraste o item pelo ícone ⠿ para subir ou descer e ajustar a ordem.' },
+    ],
+  },
+  {
     versao: '1.0.37',
     data: '2026-12-10',
     itens: [

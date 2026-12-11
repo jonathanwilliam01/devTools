@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router } from '@angular/router';
-import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
+import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup, CdkDragHandle, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
 import { Store } from '../store';
 import { Ui } from '../ui';
 import { Github } from '../github';
@@ -15,7 +15,7 @@ import { CampoTiflux, TICKET_URL, camposTiflux, ticketTarefa } from './tiflux';
 
 @Component({
   selector: 'app-tarefas',
-  imports: [FormsModule, NgTemplateOutlet, CdkDropListGroup, CdkDropList, CdkDrag, Vistas],
+  imports: [FormsModule, NgTemplateOutlet, CdkDropListGroup, CdkDropList, CdkDrag, CdkDragHandle, Vistas],
   templateUrl: './tarefas.html',
   styleUrl: './tarefas.css',
 })
@@ -198,6 +198,12 @@ export class Tarefas {
     if (!texto) return;
     f.checklist = [...(f.checklist ?? []), { id: novoId(), texto, feito: false }];
     this.novoItem.set('');
+  }
+
+  moverItem(f: Tarefa, ev: CdkDragDrop<unknown>) {
+    const l = [...(f.checklist ?? [])];
+    moveItemInArray(l, ev.previousIndex, ev.currentIndex);
+    f.checklist = l;
   }
 
   removerItem(f: Tarefa, i: number) {

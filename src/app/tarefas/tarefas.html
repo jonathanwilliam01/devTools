@@ -312,9 +312,10 @@
       </label>
       <div class="campo">
         Checklist
-        <ul class="checklist edit">
+        <ul class="checklist edit" cdkDropList (cdkDropListDropped)="moverItem(f, $event)">
           @for (i of f.checklist ?? []; track i.id; let j = $index) {
-            <li>
+            <li cdkDrag cdkDragLockAxis="y" cdkDragPreviewContainer="parent" [cdkDragData]="i">
+              <span class="ck-grip" cdkDragHandle title="Arrastar para reordenar">⠿</span>
               <input type="checkbox" [name]="'ck' + i.id" [(ngModel)]="i.feito" />
               <input class="ck-texto" [name]="'ct' + i.id" [(ngModel)]="i.texto" />
               <button type="button" class="btn mini ghost perigo" (click)="removerItem(f, j)" title="Remover item">✕</button>
