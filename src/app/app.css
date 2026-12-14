@@ -4,13 +4,14 @@
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding: 10px 24px;
+  gap: 20px;
+  padding: 8px 24px;
+  min-height: 52px;
   background: var(--bg-elev);
   border-bottom: 1px solid var(--borda);
 }
 .marca {
-  align-self: baseline;
+  flex: none;
   font-family: var(--mono);
   font-size: 18px;
   color: var(--texto);
@@ -21,9 +22,14 @@
 }
 nav {
   display: flex;
-  gap: 4px;
+  flex: none;
+  gap: 2px;
 }
 nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
   padding: 7px 14px;
   border-radius: 999px;
   color: var(--texto-2);
@@ -33,7 +39,11 @@ nav a {
 nav a small {
   font-size: 11px;
   opacity: 0.7;
-  margin-left: 4px;
+  margin: 0;
+}
+nav a .alerta-nav,
+nav a .ponto-nav {
+  margin: 0;
 }
 nav a:hover {
   background: var(--hover);
@@ -51,7 +61,16 @@ nav a.ativo {
 }
 .acoes {
   display: flex;
-  gap: 6px;
+  align-items: center;
+  flex: none;
+  gap: 4px;
+}
+.acoes .btn.bug {
+  color: var(--texto);
+  text-decoration: none;
+}
+.acoes .btn.bug:hover {
+  background: transparent;
 }
 main {
   padding: 20px 24px 60px;
@@ -194,9 +213,10 @@ kbd {
   background: var(--bg-2);
 }
 .versao {
-  align-self: baseline;
+  flex: none;
+  white-space: nowrap;
   cursor: pointer;
-  margin-left: -16px;
+  margin-left: -10px;
   font-family: var(--mono);
   font-size: 11px;
   color: var(--texto-2);
@@ -262,6 +282,20 @@ kbd {
 }
 .ico-bug {
   display: none;
+}
+
+@media (min-width: 701px) and (max-width: 1400px) {
+  .flag-breve,
+  .txt-bug {
+    display: none;
+  }
+  .ico-bug {
+    display: inline;
+  }
+  .topo {
+    gap: 12px;
+    padding: 8px 14px;
+  }
 }
 
 @media (max-width: 700px) {

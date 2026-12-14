@@ -12,6 +12,7 @@ export const NOVIDADES: Versao[] = [
     versao: '1.0.39',
     data: '2026-12-14',
     itens: [
+      { tipo: 'melhoria', texto: 'Menu superior mais limpo: logo e versão alinhados, abas sem quebra de linha e ícones padronizados (bug, compartilhar, atalhos); em telas médias o botão de bug vira só ícone.' },
       { tipo: 'novidade', texto: 'Ferramenta QR Code Pix: gera o QR do Pix estático e baixa em PNG ou SVG, ou copia a imagem.' },
       { tipo: 'novidade', texto: 'Ferramenta Lorem ipsum: parágrafos, frases ou palavras em português ou latim, com HTML opcional.' },
       { tipo: 'novidade', texto: 'Ferramenta Calculadora de horas: soma e subtrai durações (1:30, 2h15, 45min) e calcula jornada com entrada/saída e saldo.' },
