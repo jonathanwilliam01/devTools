@@ -42,8 +42,14 @@ nav a.ativo {
   background: var(--acento-bg);
   color: var(--acento);
 }
-.acoes {
+.busca-topo {
   margin-left: auto;
+  flex: 0 1 260px;
+  min-width: 120px;
+  border-radius: 999px;
+  padding: 6px 14px;
+}
+.acoes {
   display: flex;
   gap: 6px;
 }
@@ -265,7 +271,8 @@ kbd {
     grid-template-areas:
       'marca acoes'
       'versao acoes'
-      'nav nav';
+      'nav nav'
+      'busca busca';
     gap: 0 8px;
     padding: 8px 12px 0;
   }
@@ -276,6 +283,11 @@ kbd {
     grid-area: versao;
     margin: 0;
     font-size: 10px;
+  }
+  .busca-topo {
+    grid-area: busca;
+    margin: 6px 0 8px;
+    flex: none;
   }
   .acoes {
     grid-area: acoes;

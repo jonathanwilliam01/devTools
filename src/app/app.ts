@@ -90,6 +90,11 @@ export class App {
   protected readonly menusLink = signal<string[]>([]);
   protected readonly link = computed(() => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}?menus=${this.menusLink().join(',')}`);
 
+  protected pesquisar(v: string) {
+    this.ui.busca.set(v);
+    if (v.trim() && !this.router.url.startsWith('/busca')) this.router.navigateByUrl('/busca');
+  }
+
   protected visivel(id: string) {
     return this.store.menusVisiveis().some((m) => m.id === id);
   }

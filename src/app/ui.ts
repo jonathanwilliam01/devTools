@@ -9,6 +9,8 @@ export class Ui {
   readonly toast = signal('');
   readonly atalhos = new Subject<Atalho>();
   readonly painel = signal<Painel>(null);
+  // barra de pesquisa do topo
+  readonly busca = signal('');
   readonly novidades = new Subject<void>();
   private timer?: ReturnType<typeof setTimeout>;
 

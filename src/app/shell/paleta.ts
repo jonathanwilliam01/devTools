@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { Store } from '../store';
 import { Ui } from '../ui';
 import { Cofre } from '../cofre';
-import { Bloco, Nota, Receita, chaveNome } from '../models';
+import { Bloco, Card, Nota, Receita, Tarefa, chaveNome } from '../models';
 import { preencher } from '../ferramentas/lib/estado';
 import { FERRAMENTAS, Ferramenta } from '../ferramentas/catalogo';
 import { Preencher, copiarOuPreencher } from '../notas/preencher';
@@ -16,7 +16,7 @@ interface Item {
   busca: string;
 }
 
-type Linha = { receita?: Receita; ferramenta?: Ferramenta; it?: Item };
+type Linha = { receita?: Receita; ferramenta?: Ferramenta; tarefa?: Tarefa; card?: Card; it?: Item };
 
 // Ctrl+K: acha um bloco de qualquer nota pelo título/rótulo e copia; receita aplica no texto copiado; ferramenta abre
 @Component({
@@ -30,14 +30,14 @@ type Linha = { receita?: Receita; ferramenta?: Ferramenta; it?: Item };
         <div class="dialogo paleta" (click)="$event.stopPropagation()">
           <input
             class="busca"
-            placeholder="Bloco de nota, receita ou ferramenta... (↑↓ escolhe, Enter usa, Shift+Enter abre)"
+            placeholder="Nota, receita, ferramenta, tarefa ou card... (↑↓ escolhe, Enter usa, Shift+Enter abre)"
             [ngModel]="q()"
             (ngModelChange)="q.set($event); sel.set(0)"
             (keydown)="tecla($event)"
             autofocus
           />
           <ul>
-            @for (l of linhas(); track l.receita?.id ?? l.ferramenta?.id ?? l.it!.bloco.id; let i = $index) {
+            @for (l of linhas(); track l.receita?.id ?? l.ferramenta?.id ?? l.tarefa?.id ?? l.card?.id ?? l.it!.bloco.id; let i = $index) {
               <li [class.on]="i === sel()" (mouseenter)="sel.set(i)" (click)="escolher(l, false)" [attr.data-i]="i">
                 @if (l.receita; as r) {
                   <span class="nome">⛓ {{ r.nome }}</span>
@@ -47,6 +47,14 @@ type Linha = { receita?: Receita; ferramenta?: Ferramenta; it?: Item };
                   <span class="nome">{{ f.icone }} {{ f.nome }}</span>
                   <span class="nota">ferramenta · {{ f.grupo }}</span>
                   <span class="previa">{{ f.desc }}</span>
+                } @else if (l.tarefa; as t) {
+                  <span class="nome">☑ {{ t.titulo }}</span>
+                  <span class="nota">tarefa · {{ t.status }}</span>
+                  <span class="previa">{{ t.descricao || (t.numeroCard ? 'card #' + t.numeroCard : '') }}</span>
+                } @else if (l.card; as c) {
+                  <span class="nome">▤ #{{ c.numero }} {{ c.descricao }}</span>
+                  <span class="nota">card · {{ c.data }}</span>
+                  <span class="previa">{{ c.sistema }}{{ c.obs ? ' · ' + c.obs : '' }}</span>
                 } @else if (l.it; as it) {
                   <span class="nome">{{ it.nome }}</span>
                   <span class="nota">{{ it.nota.titulo }}</span>
@@ -151,18 +159,47 @@ export class Paleta {
     return this.store.receitas().filter((r) => termos.every((t) => chaveNome(r.nome + ' receita').includes(t)));
   });
 
-  // nome e grupo; inclui as escondidas do menu
+  // nome, grupo e descrição; inclui as escondidas do menu; nome pesa mais
   private readonly ferramentas = computed(() => {
     const termos = chaveNome(this.q()).split(' ').filter(Boolean);
-    return FERRAMENTAS.filter((f) => termos.every((t) => chaveNome(`${f.nome} ${f.grupo} ferramenta`).includes(t))).slice(0, 5);
+    const nome = (f: Ferramenta) => termos.filter((t) => chaveNome(`${f.nome} ${f.grupo}`).includes(t)).length;
+    return FERRAMENTAS.filter((f) => termos.every((t) => chaveNome(`${f.nome} ${f.grupo} ${f.desc} ferramenta`).includes(t)))
+      .sort((a, b) => nome(b) - nome(a))
+      .slice(0, 5);
   });
 
-  // receitas e ferramentas só aparecem com busca, para não esconder as notas
-  protected readonly linhas = computed<Linha[]>(() => [
-    ...(this.q().trim() ? this.receitas().map((receita) => ({ receita })) : []),
-    ...(this.q().trim() ? this.ferramentas().map((ferramenta) => ({ ferramenta })) : []),
-    ...this.itens().map((it) => ({ it })),
-  ]);
+  // sem busca: favoritas primeiro
+  private readonly favoritas = computed(() =>
+    (this.store.config().favoritas ?? []).map((id) => FERRAMENTAS.find((f) => f.id === id)).filter((f): f is Ferramenta => !!f),
+  );
+
+  private readonly tarefas = computed(() => {
+    const termos = chaveNome(this.q()).split(' ').filter(Boolean);
+    return this.store
+      .tarefas()
+      .filter((t) => termos.every((x) => chaveNome(`${t.titulo} ${t.descricao} ${t.numeroCard ?? ''} ${(t.tags ?? []).join(' ')} tarefa`).includes(x)))
+      .slice(0, 5);
+  });
+
+  private readonly cards = computed(() => {
+    const termos = chaveNome(this.q()).split(' ').filter(Boolean);
+    return this.store
+      .cards()
+      .filter((c) => termos.every((x) => chaveNome(`${c.numero} ${c.descricao} ${c.sistema} ${c.obs} card`).includes(x)))
+      .slice(0, 5);
+  });
+
+  // receitas, ferramentas, tarefas e cards só aparecem com busca, para não esconder as notas; sem busca, só favoritas
+  protected readonly linhas = computed<Linha[]>(() => {
+    const busca = !!this.q().trim();
+    return [
+      ...(busca ? this.receitas().map((receita) => ({ receita })) : this.favoritas().map((ferramenta) => ({ ferramenta }))),
+      ...(busca ? this.ferramentas().map((ferramenta) => ({ ferramenta })) : []),
+      ...(busca ? this.tarefas().map((tarefa) => ({ tarefa })) : []),
+      ...(busca ? this.cards().map((card) => ({ card })) : []),
+      ...this.itens().map((it) => ({ it })),
+    ];
+  });
 
   previa(b: Bloco) {
     if (b.secreto) return '••••••••';
@@ -188,6 +225,14 @@ export class Paleta {
     if (l.ferramenta) {
       this.fechar.emit();
       return this.router.navigate(['/ferramentas', l.ferramenta.id]);
+    }
+    if (l.tarefa) {
+      this.fechar.emit();
+      return this.router.navigate(['/tarefas'], { queryParams: { busca: l.tarefa.titulo } });
+    }
+    if (l.card) {
+      this.fechar.emit();
+      return this.router.navigate(['/cards'], { queryParams: { busca: l.card.numero, ano: +l.card.data.slice(0, 4) } });
     }
     if (!l.it) return;
     if (!abrir) return this.copiar(l.it);

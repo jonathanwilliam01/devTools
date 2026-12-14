@@ -2,7 +2,7 @@ import { Component, computed, inject } from '@angular/core';
 import { lembrado } from '../lib/estado';
 import { FormsModule } from '@angular/forms';
 import { Ui } from '../../ui';
-import qrcode from 'qrcode-generator';
+import { gerarQr, qrSvg } from '../lib/qr';
 import { CampoPix, gerarPix, lerPix, tipoChave } from '../lib/pix';
 import { Imagem } from './imagem';
 
@@ -135,22 +135,13 @@ export class Pix {
     }
   });
 
-  // margem de 4 módulos, como pede o padrão
   protected readonly qr = computed(() => {
     const l = this.leitura();
     const c = this.modo() === 'ler' ? (l && !l.erro ? this.codigo().trim() : '') : this.gerado().codigo;
-    if (!c) return null;
-    const q = qrcode(0, 'M');
-    q.addData(c, 'Byte');
-    q.make();
-    const n = q.getModuleCount();
-    let d = '';
-    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) d += `M${k + 4},${r + 4}h1v1h-1z`;
-    return { d, tam: n + 8 };
+    return c ? gerarQr(c) : null;
   });
 
   baixar(q: { d: string; tam: number }) {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${q.tam} ${q.tam}" width="${q.tam * 8}" height="${q.tam * 8}" shape-rendering="crispEdges"><rect width="${q.tam}" height="${q.tam}" fill="#fff"/><path d="${q.d}" fill="#000"/></svg>`;
-    this.ui.baixar('pix.svg', svg, 'image/svg+xml');
+    this.ui.baixar('pix.svg', qrSvg(q), 'image/svg+xml');
   }
 }

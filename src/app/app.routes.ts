@@ -13,6 +13,7 @@ export const routes: Routes = [
   { path: 'cards', canActivate: [menuVisivel], loadComponent: () => import('./cards/cards').then((m) => m.Cards), title: 'Histórico · devTools' },
   { path: 'notas', canActivate: [menuVisivel], loadComponent: () => import('./notas/notas').then((m) => m.Notas), title: 'Notas · devTools' },
   { path: 'tarefas', canActivate: [menuVisivel], loadComponent: () => import('./tarefas/tarefas').then((m) => m.Tarefas), title: 'Tarefas · devTools' },
+  { path: 'busca', loadComponent: () => import('./busca/busca').then((m) => m.Busca), title: 'Busca · devTools' },
   { path: 'kanban', redirectTo: 'tarefas' },
   { path: 'ferramentas/:id', canActivate: [menuVisivel], loadComponent: () => import('./ferramentas/ferramentas').then((m) => m.Ferramentas), title: 'Ferramentas · devTools' },
   { path: 'ferramentas', canActivate: [menuVisivel], loadComponent: () => import('./ferramentas/ferramentas').then((m) => m.Ferramentas), title: 'Ferramentas · devTools' },

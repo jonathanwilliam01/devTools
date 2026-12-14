@@ -1,4 +1,6 @@
-import { Component, HostListener, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { chaveNome } from '../../src/app/models';
 import { Ui } from '../../src/app/ui';
 import { Gerador } from '../../src/app/ferramentas/tools/gerador';
 import { JwtTool } from '../../src/app/ferramentas/tools/jwt';
@@ -19,7 +21,14 @@ export const ABAS = [
   { id: 'cep', nome: 'CEP' },
   { id: 'ocr', nome: 'Imagem → texto' },
 ];
+interface NotaExt {
+  id: string;
+  titulo: string;
+  tags?: string[];
+  blocos: { label: string; conteudo: string }[];
+}
 const CHAVE = 'devtools:ext:aba';
+const CHAVE_FAV = 'devtools:ext:favoritas';
 const CHAVE_TEMA = 'devtools:ext:tema';
 const TEMAS = ['auto', 'claro', 'escuro'] as const;
 type Tema = (typeof TEMAS)[number];
@@ -33,15 +42,11 @@ export function aplicarTema() {
 
 @Component({
   selector: 'ext-root',
-  imports: [Gerador, Validador, Fake, JwtTool, Formatador, Diff, Cep, Ocr],
+  imports: [FormsModule, Gerador, Validador, Fake, JwtTool, Formatador, Diff, Cep, Ocr],
   template: `
     <div class="ferr ext">
       <div class="ext-barra">
-        <nav class="ext-abas">
-          @for (a of abas; track a.id) {
-            <button [class.on]="aba() === a.id" [title]="'Alt+' + ($index + 1)" (click)="abrir(a.id)">{{ a.nome }}</button>
-          }
-        </nav>
+        <input class="ext-busca" type="search" placeholder="Pesquisar ferramenta..." [(ngModel)]="busca" (keydown.enter)="abrirPrimeira()" />
         <div class="ext-acoes">
           <button [title]="'Tema: ' + tema()" (click)="alternarTema()">{{ icone[tema()] }}</button>
           @if (!naAba) {
@@ -50,6 +55,33 @@ export function aplicarTema() {
           }
         </div>
       </div>
+      <div class="ext-chips">
+        @for (a of visiveis(); track a.id) {
+          <span class="ext-chip" [class.on]="aba() === a.id">
+            <button class="ext-nome" [title]="'Alt+' + (indice(a.id) + 1)" (click)="abrir(a.id)">{{ a.nome }}</button>
+            <button class="ext-estrela" [class.fav]="favoritas().includes(a.id)" (click)="favoritar(a.id)"
+              [title]="favoritas().includes(a.id) ? 'Remover dos favoritos' : 'Favoritar'">{{ favoritas().includes(a.id) ? '★' : '☆' }}</button>
+          </span>
+        } @empty {
+          <span class="ext-vazio">Nada encontrado.</span>
+        }
+        @if (temMais()) {
+          <button class="ext-mais" (click)="verMais.set(!verMais())">{{ verMais() ? 'Ver menos' : 'Ver mais (' + restantes() + ')' }}</button>
+        }
+      </div>
+      @if (notasAchadas().length) {
+        <div class="ext-notas">
+          @for (r of notasAchadas(); track r.id) {
+            <button class="ext-nota" title="Copiar" (click)="copiarNota(r.texto)">
+              <b>{{ r.titulo }}</b>
+              @if (r.label) {
+                <span class="ext-sel">{{ r.label }}</span>
+              }
+              <span class="ext-previa">{{ r.texto }}</span>
+            </button>
+          }
+        </div>
+      }
       <section class="ferr-corpo">
         @switch (aba()) {
           @case ('gerador') { <ft-gerador /> }
@@ -74,10 +106,74 @@ export class App {
   protected readonly naAba = new URLSearchParams(location.search).has('aba');
   protected readonly aba = signal(this.inicial());
   protected readonly icone = ICONE;
+  protected readonly busca = signal('');
+  protected readonly verMais = signal(false);
+  protected readonly favoritas = signal<string[]>(this.lerFavoritas());
+
+  private readonly termos = computed(() => chaveNome(this.busca()).split(' ').filter(Boolean));
+  // sem favoritas mostra todas; com busca mostra o que casar, favorita ou não
+  protected readonly visiveis = computed(() => {
+    const t = this.termos();
+    if (t.length) return ABAS.filter((a) => t.every((x) => chaveNome(a.nome + ' ' + a.id).includes(x)));
+    const fav = this.favoritas();
+    if (!fav.length || this.verMais()) return ABAS;
+    return ABAS.filter((a) => fav.includes(a.id) || a.id === this.aba());
+  });
+  protected readonly temMais = computed(() => !this.termos().length && this.favoritas().length > 0 && this.restantes() > 0);
+  protected readonly restantes = computed(() => ABAS.filter((a) => !this.favoritas().includes(a.id)).length);
+
+  private readonly notas = signal<NotaExt[]>([]);
+  protected readonly notasAchadas = computed(() => {
+    const t = this.termos();
+    if (!t.length) return [];
+    return this.notas()
+      .flatMap((n) =>
+        n.blocos
+          .filter((b) => t.every((x) => chaveNome(`${n.titulo} ${b.label} ${(n.tags ?? []).join(' ')} ${b.conteudo}`).includes(x)))
+          .map((b, i) => ({ id: `${n.id}:${i}`, titulo: n.titulo, label: b.label, texto: b.conteudo })),
+      )
+      .slice(0, 20);
+  });
+
+  protected copiarNota(texto: string) {
+    this.ui.copiar(texto);
+  }
+
+  private lerFavoritas(): string[] {
+    try {
+      return (JSON.parse(localStorage.getItem(CHAVE_FAV) ?? '[]') as string[]).filter((id) => ABAS.some((a) => a.id === id));
+    } catch {
+      return [];
+    }
+  }
+
+  protected indice(id: string) {
+    return ABAS.findIndex((a) => a.id === id);
+  }
+
+  protected favoritar(id: string) {
+    const l = this.favoritas();
+    const n = l.includes(id) ? l.filter((x) => x !== id) : [...l, id];
+    this.favoritas.set(n);
+    localStorage.setItem(CHAVE_FAV, JSON.stringify(n));
+  }
+
+  protected abrirPrimeira() {
+    const a = this.visiveis()[0];
+    if (!a) return;
+    this.busca.set('');
+    this.abrir(a.id);
+  }
   protected readonly tema = signal<Tema>((localStorage.getItem(CHAVE_TEMA) as Tema) ?? 'auto');
 
   constructor() {
     this.aoTrocar();
+    const st = chrome.storage;
+    st?.local?.get(['notas']).then((r) => this.notas.set((r['notas'] as NotaExt[]) ?? []));
+    st?.onChanged?.addListener((c, area) => {
+      const n = (c['notas'] as { newValue?: NotaExt[] } | undefined)?.newValue;
+      if (area === 'local' && n) this.notas.set(n);
+    });
   }
 
   private inicial() {

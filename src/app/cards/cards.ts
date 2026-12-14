@@ -214,6 +214,11 @@ export class Cards {
   private readonly registrados = computed(() => new Set(this.store.cards().map((c) => c.numero)));
 
   constructor() {
+    // vem do Ctrl+K
+    inject(ActivatedRoute).queryParamMap.pipe(takeUntilDestroyed()).subscribe((p) => {
+      if (p.has('busca')) this.busca.set(p.get('busca')!);
+      if (p.has('ano')) this.ano.set(+p.get('ano')!);
+    });
     // na lista sempre há um mês aberto: o mais recente com cards no ano
     effect(() => {
       if (this.vista() === 'tabela') return;

@@ -9,6 +9,19 @@ export interface Versao {
 
 export const NOVIDADES: Versao[] = [
   {
+    versao: '1.0.39',
+    data: '2026-12-14',
+    itens: [
+      { tipo: 'novidade', texto: 'Ferramenta QR Code Pix: gera o QR do Pix estático e baixa em PNG ou SVG, ou copia a imagem.' },
+      { tipo: 'novidade', texto: 'Ferramenta Lorem ipsum: parágrafos, frases ou palavras em português ou latim, com HTML opcional.' },
+      { tipo: 'novidade', texto: 'Ferramenta Calculadora de horas: soma e subtrai durações (1:30, 2h15, 45min) e calcula jornada com entrada/saída e saldo.' },
+      { tipo: 'novidade', texto: 'Barra de pesquisa no menu superior: digite e os resultados (notas, tarefas, cards, ferramentas e receitas) abrem numa página abaixo; clique para ir ao item.' },
+      { tipo: 'novidade', texto: 'Extensão: barra de pesquisa no topo e ferramentas abaixo; favorite com ★ para mostrar só elas, o resto fica em "Ver mais" (sem favoritas, aparecem todas).' },
+      { tipo: 'novidade', texto: 'Extensão: a pesquisa também acha suas notas (exceto blocos secretos); clique para copiar. As notas são sincronizadas ao abrir o devTools no navegador.' },
+      { tipo: 'melhoria', texto: 'Ctrl+K agora busca também tarefas e cards (abre a tela já filtrada), acha ferramenta pela descrição e, sem digitar nada, lista suas ferramentas favoritas.' },
+    ],
+  },
+  {
     versao: '1.0.38',
     data: '2026-12-11',
     itens: [

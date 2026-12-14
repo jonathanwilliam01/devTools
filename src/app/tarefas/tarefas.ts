@@ -2,7 +2,7 @@ import { Component, DestroyRef, HostListener, computed, inject, signal } from '@
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup, CdkDragHandle, moveItemInArray, transferArrayItem } from '@angular/cdk/drag-drop';
 import { Store } from '../store';
 import { Ui } from '../ui';
@@ -125,6 +125,10 @@ export class Tarefas {
   );
 
   constructor() {
+    // vem do Ctrl+K
+    inject(ActivatedRoute).queryParamMap.pipe(takeUntilDestroyed()).subscribe((p) => {
+      if (p.has('busca')) this.busca.set(p.get('busca')!);
+    });
     const timer = setInterval(() => this.tick.update((n) => n + 1), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
     this.ui.atalhos.pipe(takeUntilDestroyed()).subscribe((a) => {

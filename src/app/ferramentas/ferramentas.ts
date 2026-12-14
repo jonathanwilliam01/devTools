@@ -58,6 +58,9 @@ import { Revisor } from './tools/revisor';
 import { Receitas } from './tools/receitas';
 import { DdlDiff } from './tools/ddldiff';
 import { ParametroTool } from './tools/parametro';
+import { QrPix } from './tools/qrpix';
+import { Horas } from './tools/horas';
+import { Lorem } from './tools/lorem';
 import { ehNova, FERRAMENTAS, Ferramenta, prepararColado } from './lista';
 import { DIAS_SEM_USO, marcarRecente, registrarUso, semUso } from './catalogo';
 import { hoje } from '../models';
@@ -111,7 +114,7 @@ const CHAVE_FAV_ANTIGA = 'devtools:favoritas';
 
 @Component({
   selector: 'app-ferramentas',
-  imports: [FormsModule, RouterLink, Gerador, Validador, Mascara, Boleto, Datas, Tempo, Sql, Formatador, Base64, JwtTool, Hash, Diff, Conversor, Regex, CronTool, Pix, Cep, Fake, SqlFmt, Grade, Caixa, Encoding, Contador, Senha, Lote, Ocr, PgBusca, ArrayJson, Builder, SqlStr, Explain, Extenso, Entidades, Limpeza, Extrair, Anonimizar, Log, Acrescimos, SelectUpd, Ddl, PgDiag, FormatoData, ParaMd, Ortografia, Tradutor, Listas, CnpjTool, Revisor, Receitas, DdlDiff, ParametroTool],
+  imports: [FormsModule, RouterLink, Gerador, Validador, Mascara, Boleto, Datas, Tempo, Sql, Formatador, Base64, JwtTool, Hash, Diff, Conversor, Regex, CronTool, Pix, Cep, Fake, SqlFmt, Grade, Caixa, Encoding, Contador, Senha, Lote, Ocr, PgBusca, ArrayJson, Builder, SqlStr, Explain, Extenso, Entidades, Limpeza, Extrair, Anonimizar, Log, Acrescimos, SelectUpd, Ddl, PgDiag, FormatoData, ParaMd, Ortografia, Tradutor, Listas, CnpjTool, Revisor, Receitas, DdlDiff, ParametroTool, QrPix, Horas, Lorem],
   templateUrl: './ferramentas.html',
   styleUrl: './ferramentas.css',
   encapsulation: ViewEncapsulation.None,

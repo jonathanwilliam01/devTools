@@ -28,6 +28,16 @@
       </a>
     }
   </nav>
+  <input
+    class="busca-topo"
+    type="search"
+    placeholder="Pesquisar em tudo..."
+    [value]="ui.busca()"
+    (input)="pesquisar($any($event.target).value)"
+    (keydown.enter)="pesquisar($any($event.target).value)"
+    (keydown.escape)="$any($event.target).blur()"
+    aria-label="Pesquisar em notas, tarefas, cards e ferramentas"
+  />
   <div class="acoes">
     <a class="btn ghost" [href]="urlBug()" target="_blank" rel="noopener" title="Reportar bug ou sugerir melhoria no devTools"><span class="txt-bug">Reportar bug</span><span class="ico-bug">🐞</span></a>
     <button class="btn primario ext-breve" disabled title="Extensão do navegador: em breve">

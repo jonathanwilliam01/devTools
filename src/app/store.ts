@@ -56,6 +56,7 @@ export class Store {
       const d = this.snapshot();
       try {
         localStorage.setItem(CHAVE, JSON.stringify(d));
+        dispatchEvent(new Event('devtools:salvo'));
       } catch {}
       clearTimeout(this.timerCookie);
       this.timerCookie = setTimeout(async () => this.statusCookie.set(await salvarCookies(d)), 1500);
