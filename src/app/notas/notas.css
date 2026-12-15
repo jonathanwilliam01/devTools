@@ -517,9 +517,22 @@ textarea.mono {
 }
 .modal-nota .fechar {
   position: absolute;
-  top: 12px;
+  top: 10px;
   right: 10px;
-  z-index: 1;
+  z-index: 2;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font-size: 16px;
+  border-radius: 50%;
+  background: var(--perigo, #d33);
+  color: #fff;
+  border: 2px solid var(--bg, #1e1e1e);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+  opacity: 1;
+}
+.modal-nota .fechar:hover {
+  filter: brightness(1.15);
 }
 
 .rapida {
@@ -697,4 +710,15 @@ input.rapida {
     position: static;
     max-height: 40vh;
   }
+}
+
+[draggable='true'] {
+  cursor: grab;
+}
+.arrasto {
+  opacity: 0.4;
+}
+.alvo {
+  outline: 2px dashed var(--acento);
+  outline-offset: 2px;
 }

@@ -77,7 +77,14 @@
     @for (n of ordenadas(); track n.id) {
       <article
         class="card-nota"
-        [attr.data-cor]="n.cor"
+        draggable="true"
+        (dragstart)="arrastando.set(n.id)"
+        (dragend)="arrastando.set(null); sobre.set(null)"
+        (dragover)="$event.preventDefault(); sobre.set(n.id)"
+        (drop)="$event.preventDefault(); soltar(n.id)"
+        [class.arrasto]="arrastando() === n.id"
+        [class.alvo]="sobre() === n.id && arrastando() !== n.id"
+                [attr.data-cor]="n.cor"
         [id]="'nota-' + n.id"
         [class.destaque]="destaque() === n.id"
         [class.marcada]="selecionando() && marcadas().has(n.id)"
@@ -118,7 +125,14 @@
     <ul class="lp-lista">
       @for (n of ordenadas(); track n.id) {
         <li
-          [attr.data-cor]="n.cor"
+          draggable="true"
+        (dragstart)="arrastando.set(n.id)"
+        (dragend)="arrastando.set(null); sobre.set(null)"
+        (dragover)="$event.preventDefault(); sobre.set(n.id)"
+        (drop)="$event.preventDefault(); soltar(n.id)"
+        [class.arrasto]="arrastando() === n.id"
+        [class.alvo]="sobre() === n.id && arrastando() !== n.id"
+        [attr.data-cor]="n.cor"
           [class.on]="selecionada()?.id === n.id"
           (click)="selId.set(n.id)"
           (dblclick)="editar(n)"
@@ -152,7 +166,14 @@
 </div>
 
 <ng-template #tplNota let-n>
-  <article class="nota" [attr.data-cor]="n.cor" [id]="'nota-' + n.id" [class.destaque]="destaque() === n.id" [class.marcada]="selecionando() && marcadas().has(n.id)">
+  <article class="nota" draggable="true"
+    (dragstart)="arrastando.set(n.id)"
+    (dragend)="arrastando.set(null); sobre.set(null)"
+    (dragover)="$event.preventDefault(); sobre.set(n.id)"
+    (drop)="$event.preventDefault(); soltar(n.id)"
+    [class.arrasto]="arrastando() === n.id"
+    [class.alvo]="sobre() === n.id && arrastando() !== n.id"
+    [attr.data-cor]="n.cor" [id]="'nota-' + n.id" [class.destaque]="destaque() === n.id" [class.marcada]="selecionando() && marcadas().has(n.id)">
     <header>
       @if (selecionando()) {
         <input type="checkbox" class="sel" [checked]="marcadas().has(n.id)" (change)="marcar(n)" title="Selecionar" />

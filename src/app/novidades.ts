@@ -9,6 +9,16 @@ export interface Versao {
 
 export const NOVIDADES: Versao[] = [
   {
+    versao: '1.0.40',
+    data: '2026-12-15',
+    itens: [
+      { tipo: 'novidade', texto: 'Notas: arraste os cards para mudar a ordem no mural, nos cards e nas listas; a ordem fica salva e editar uma nota não a move mais.' },
+      { tipo: 'melhoria', texto: 'Notas: botão de fechar da nota aberta agora é um círculo vermelho bem visível no canto.' },
+      { tipo: 'correcao', texto: 'Extensão: a busca não diz mais "Nada encontrado" quando só achou notas.' },
+      { tipo: 'melhoria', texto: 'Extensão: clicar numa nota da busca abre a nota inteira, com botão Copiar em cada bloco.' },
+    ],
+  },
+  {
     versao: '1.0.39',
     data: '2026-12-14',
     itens: [

@@ -157,3 +157,59 @@ body:not(.ext-aba) .ext {
   white-space: nowrap;
   color: var(--texto-2);
 }
+
+.ext-aberta {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  padding-bottom: 10px;
+}
+.ext-aberta-topo,
+.ext-bloco-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ext-bloco {
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  padding: 6px 10px;
+}
+.ext-bloco pre {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: inherit;
+  user-select: text;
+}
+
+.ext-aberta-topo button,
+.ext-bloco-topo button {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--borda);
+  color: var(--texto);
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.ext-aberta-topo button:hover,
+.ext-bloco-topo button:hover {
+  border-color: var(--acento);
+  color: var(--acento);
+}
+.ext-bloco-topo button:active {
+  background: var(--acento);
+  color: #fff;
+}
+.ext-aberta-topo button:focus-visible,
+.ext-bloco-topo button:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 2px;
+}

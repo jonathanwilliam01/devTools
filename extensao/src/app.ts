@@ -46,7 +46,7 @@ export function aplicarTema() {
   template: `
     <div class="ferr ext">
       <div class="ext-barra">
-        <input class="ext-busca" type="search" placeholder="Pesquisar ferramenta..." [(ngModel)]="busca" (keydown.enter)="abrirPrimeira()" />
+        <input class="ext-busca" type="search" placeholder="Pesquisar notas e ferramentas" [(ngModel)]="busca" (keydown.enter)="abrirPrimeira()" />
         <div class="ext-acoes">
           <button [title]="'Tema: ' + tema()" (click)="alternarTema()">{{ icone[tema()] }}</button>
           @if (!naAba) {
@@ -63,26 +63,44 @@ export function aplicarTema() {
               [title]="favoritas().includes(a.id) ? 'Remover dos favoritos' : 'Favoritar'">{{ favoritas().includes(a.id) ? '★' : '☆' }}</button>
           </span>
         } @empty {
-          <span class="ext-vazio">Nada encontrado.</span>
+          @if (!notasAchadas().length) {
+            <span class="ext-vazio">Nada encontrado.</span>
+          }
         }
         @if (temMais()) {
           <button class="ext-mais" (click)="verMais.set(!verMais())">{{ verMais() ? 'Ver menos' : 'Ver mais (' + restantes() + ')' }}</button>
         }
       </div>
-      @if (notasAchadas().length) {
+      @if (notaAberta(); as n) {
+        <div class="ext-aberta">
+          <div class="ext-aberta-topo">
+            <button (click)="notaAberta.set(null)">← Voltar</button>
+            <b>{{ n.titulo }}</b>
+          </div>
+          @for (b of n.blocos; track $index) {
+            <div class="ext-bloco">
+              <div class="ext-bloco-topo">
+                <span class="ext-sel">{{ b.label || 'Bloco ' + ($index + 1) }}</span>
+                <button (click)="copiarNota(b.conteudo)">Copiar</button>
+              </div>
+              <pre>{{ b.conteudo }}</pre>
+            </div>
+          }
+        </div>
+      } @else if (notasAchadas().length) {
         <div class="ext-notas">
-          @for (r of notasAchadas(); track r.id) {
-            <button class="ext-nota" title="Copiar" (click)="copiarNota(r.texto)">
-              <b>{{ r.titulo }}</b>
-              @if (r.label) {
-                <span class="ext-sel">{{ r.label }}</span>
+          @for (r of notasAchadas(); track r.nota.id) {
+            <button class="ext-nota" title="Abrir nota" (click)="notaAberta.set(r.nota)">
+              <b>{{ r.nota.titulo }}</b>
+              @if (r.labels) {
+                <span class="ext-sel">{{ r.labels }}</span>
               }
-              <span class="ext-previa">{{ r.texto }}</span>
+              <span class="ext-previa">{{ r.previa }}</span>
             </button>
           }
         </div>
       }
-      <section class="ferr-corpo">
+      <section class="ferr-corpo" [hidden]="notaAberta()">
         @switch (aba()) {
           @case ('gerador') { <ft-gerador /> }
           @case ('validador') { <ft-validador /> }
@@ -123,15 +141,16 @@ export class App {
   protected readonly restantes = computed(() => ABAS.filter((a) => !this.favoritas().includes(a.id)).length);
 
   private readonly notas = signal<NotaExt[]>([]);
+  protected readonly notaAberta = signal<NotaExt | null>(null);
   protected readonly notasAchadas = computed(() => {
     const t = this.termos();
     if (!t.length) return [];
     return this.notas()
-      .flatMap((n) =>
-        n.blocos
-          .filter((b) => t.every((x) => chaveNome(`${n.titulo} ${b.label} ${(n.tags ?? []).join(' ')} ${b.conteudo}`).includes(x)))
-          .map((b, i) => ({ id: `${n.id}:${i}`, titulo: n.titulo, label: b.label, texto: b.conteudo })),
-      )
+      .map((n) => {
+        const bl = n.blocos.filter((b) => t.every((x) => chaveNome(`${n.titulo} ${b.label} ${(n.tags ?? []).join(' ')} ${b.conteudo}`).includes(x)));
+        return { nota: n, labels: bl.map((b) => b.label).filter(Boolean).join(', '), previa: bl[0]?.conteudo ?? '', achou: bl.length > 0 };
+      })
+      .filter((r) => r.achou)
       .slice(0, 20);
   });
 

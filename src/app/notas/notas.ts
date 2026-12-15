@@ -12,9 +12,19 @@ import { realcarSql } from './sql';
 import { Preencher, copiarOuPreencher, partesVars } from './preencher';
 import { gradeVazia, letraColuna, lerTsv, paraTsv } from './tabela';
 import { markdown } from '../markdown';
-import { prefSignal } from '../pref';
+import { lerPref, prefSignal, salvarPref } from '../pref';
 import { LISTAS, Texto, Vistas } from '../vistas';
 import { Versao, imprimir, lerVersoes, notaHtml, notaMarkdown, resumoMudanca } from './versoes';
+
+const CHAVE_ORDEM = 'devtools:notas-ordem';
+function lerOrdem(): string[] {
+  try {
+    const o = JSON.parse(lerPref(CHAVE_ORDEM, '[]'));
+    return Array.isArray(o) ? o : [];
+  } catch {
+    return [];
+  }
+}
 
 @Component({
   selector: 'app-notas',
@@ -50,11 +60,34 @@ export class Notas {
   // nota aberta pelo início
   protected readonly destaque = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('nota'));
 
+  private readonly ordem = signal<string[]>(lerOrdem());
+  private readonly todas = computed(() => {
+    const o = this.ordem();
+    const pos = (id: string) => o.indexOf(id);
+    return [...this.store.notas()].sort((a, b) => {
+      const pa = pos(a.id), pb = pos(b.id);
+      if (pa < 0 && pb < 0) return b.atualizado.localeCompare(a.atualizado);
+      return pa < 0 ? -1 : pb < 0 ? 1 : pa - pb;
+    });
+  });
+  protected readonly arrastando = signal<string | null>(null);
+  protected readonly sobre = signal<string | null>(null);
+
+  protected soltar(alvo: string) {
+    const de = this.arrastando();
+    this.arrastando.set(null);
+    this.sobre.set(null);
+    if (!de || de === alvo) return;
+    const ids = this.todas().map((n) => n.id).filter((id) => id !== de);
+    ids.splice(ids.indexOf(alvo), 0, de);
+    this.ordem.set(ids);
+    salvarPref(CHAVE_ORDEM, JSON.stringify(ids));
+  }
+
   private readonly filtradas = computed(() => {
     const t = this.busca().toLowerCase().trim();
     const tag = this.tag();
-    return this.store
-      .notas()
+    return this.todas()
       .filter((n) => !tag || n.tags?.includes(tag))
       .filter(
         (n) =>
@@ -62,8 +95,7 @@ export class Notas {
           n.titulo.toLowerCase().includes(t) ||
           n.tags?.some((x) => x.toLowerCase().includes(t)) ||
           n.blocos.some((b) => b.label.toLowerCase().includes(t) || (!b.secreto && b.conteudo.toLowerCase().includes(t))),
-      )
-      .sort((a, b) => b.atualizado.localeCompare(a.atualizado));
+      );
   });
   protected readonly fixadas = computed(() => this.filtradas().filter((n) => n.fixada));
   protected readonly outras = computed(() => this.filtradas().filter((n) => !n.fixada));
