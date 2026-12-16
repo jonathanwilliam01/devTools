@@ -23,9 +23,9 @@
         [class.ativo]="mes() === $index + 1"
         [class.zero]="!q"
         (click)="filtrarMes($index + 1)"
-        [title]="MESES[$index] + ': ' + q"
+        [attr.data-dica]="dica($index)"
       >
-        <span class="qtd">{{ q || '' }}</span>
+        <span class="qtd">{{ q }}</span>
         <span class="barra-mes" [style.height.%]="(q / maxMes()) * 100"></span>
         <span class="nome">{{ MESES[$index].slice(0, 3) }}</span>
       </button>
@@ -74,26 +74,56 @@
       <option [value]="s.nome">{{ s.nome }}</option>
     }
   </select>
-  @if (mes() && vista() === 'tabela') {
-    <button class="btn mini" (click)="mes.set(0)">{{ MESES[mes() - 1] }} ✕</button>
-  }
-  @if (soIncompletos()) {
-    <button class="btn mini" (click)="soIncompletos.set(false)">Só incompletos ✕</button>
-  }
+  <button class="btn" [class.ativo-filtro]="maisFiltros() || filtrosExtras()" (click)="maisFiltros.set(!maisFiltros())">
+    Filtros @if (filtrosExtras()) {<span class="tag aviso">{{ filtrosExtras() }}</span>}{{ maisFiltros() ? '▴' : '▾' }}
+  </button>
   <div class="fim grupo-botoes">
     <button class="btn ghost" (click)="alternarGraficos()">{{ graficos() ? 'Ocultar' : 'Mostrar' }} gráficos</button>
-    <button class="btn ghost" (click)="painelSistemas.set(true)">
-      Sistemas
+    <button class="btn ghost" (click)="abrirResumo()" title="Resumo dos concluídos por período ou datas, para a daily">Resumo daily</button>
+    <button class="btn ghost" data-abre-menu (click)="abrirMenuExportar($event)" title="Exportar os cards filtrados">Exportar ▾</button>
+    <button class="btn ghost" data-abre-menu (click)="abrirMenuMais($event)">
+      Mais
       @if (sugestoes().length) {
         <span class="tag aviso">{{ sugestoes().length }}</span>
       }
+      ▾
     </button>
-    <button class="btn ghost" (click)="abrirResumo()" title="Resumo dos concluídos por período ou datas, para a daily">Resumo daily</button>
-    <button class="btn ghost" (click)="painelApontamento.set(true)" title="Tempo por card, tipo e sistema no mês, para apontamento">Apontamento</button>
-    <button class="btn ghost" data-abre-menu (click)="abrirMenuExportar($event)" title="Exportar os cards filtrados">Exportar ▾</button>
     <app-vistas [opcoes]="VISTAS" [(vista)]="vista" [comTexto]="false" />
     <button class="btn primario" (click)="novo()" title="Novo card (n)">+ Novo card</button>
   </div>
+</div>
+
+@if (maisFiltros()) {
+<div class="filtros">
+  <select [ngModel]="filtroLing()" (ngModelChange)="filtroLing.set($event)" style="width: auto">
+    <option value="">Toda linguagem</option>
+    @for (l of linguagens(); track l) {
+      <option [value]="l">{{ l }}</option>
+    }
+  </select>
+  <select [ngModel]="filtroArea()" (ngModelChange)="filtroArea.set($event)" style="width: auto">
+    <option value="">Toda área</option>
+    @for (a of areas(); track a) {
+      <option [value]="a">{{ a }}</option>
+    }
+  </select>
+  <select [ngModel]="filtroTime()" (ngModelChange)="filtroTime.set($event)" style="width: auto">
+    <option value="">Todo time</option>
+    @for (t of times(); track t) {
+      <option [value]="t">{{ t }}</option>
+    }
+  </select>
+  <label class="periodo">de <input type="date" [ngModel]="de()" (ngModelChange)="de.set($event)" /></label>
+  <label class="periodo">até <input type="date" [ngModel]="ate()" (ngModelChange)="ate.set($event)" /></label>
+</div>
+}
+<div class="filtros">
+  @for (c of chips(); track c.rotulo) {
+    <button class="chip" (click)="c.limpar()" title="Remover filtro">{{ c.rotulo }} ✕</button>
+  }
+  @if (chips().length > 1) {
+    <button class="btn mini ghost" (click)="limparTudo()">Limpar tudo</button>
+  }
 </div>
 
 @if (vista() === 'tabela') {
@@ -104,33 +134,31 @@
       <span class="tag">{{ g.total }} no mês</span>
       <span class="tag">{{ g.anteriores }} meses anteriores</span>
       <span class="tag">{{ g.anteriores + g.total }} acumulado</span>
-      <button class="btn mini ghost fim" (click)="copiarMes(g)" title="Copiar lista do mês">Copiar lista</button>
+      <button class="btn mini ghost fim" (click)="alternarSemanas(g)" title="Abrir/recolher todas as semanas">⇕ Semanas</button>
+      <button class="btn mini ghost" (click)="copiarMes(g)" title="Copiar lista do mês">Copiar lista</button>
     </header>
 
     <div class="tabela">
       <table>
         <thead>
           <tr>
-            <th>Nº</th>
-            <th>Descrição</th>
-            <th>Sistema</th>
-            <th>Área</th>
-            <th>Time</th>
-            <th>Linguagem</th>
-            <th>Conclusão</th>
-            <th>O que foi feito</th>
+            @for (h of [['numero', 'Nº'], ['descricao', 'Descrição'], ['sistema', 'Sistema'], ['area', 'Área'], ['time', 'Time'], ['linguagem', 'Linguagem'], ['data', 'Conclusão'], ['obs', 'O que foi feito']]; track h[0]) {
+              <th class="ord" [class.on]="seta($any(h[0]))" (click)="ordenar($any(h[0]))" title="Ordenar">{{ h[1] }} <i>{{ seta($any(h[0])) }}</i></th>
+            }
             <th></th>
           </tr>
         </thead>
         <tbody>
-          @for (s of g.semanas; track s.n) {
-            <tr class="sep-semana">
+          @for (s of g.semanas; track s.n; let si = $index) {
+            <tr class="sep-semana" (click)="alternarSemana(g.mes, s.n, si)" title="Abrir/recolher">
               <td colspan="9">
+                <i class="seta-sem">{{ aberta(g.mes, s.n, si) ? '▾' : '▸' }}</i>
                 <b>{{ s.n }}ª semana</b>
                 <span>{{ s.inicio }}–{{ s.fim }}/{{ g.mes < 10 ? '0' + g.mes : g.mes }}</span>
                 <span class="qtd-semana">{{ s.cards.length === s.total ? s.total : s.cards.length + ' de ' + s.total }} {{ s.total === 1 ? 'card' : 'cards' }}</span>
               </td>
             </tr>
+          @if (aberta(g.mes, s.n, si)) {
           @for (c of s.cards; track c.id) {
             <tr>
               <td class="num">
@@ -139,7 +167,7 @@
                   <span class="tag aviso" title="Registrado ao ir para Validar; falta linguagem ou o que foi feito">incompleto</span>
                 }
               </td>
-              <td class="desc">{{ c.descricao }}</td>
+              <td class="desc">@for (p of destaque(c.descricao); track $index) {@if (p.m) {<mark>{{ p.t }}</mark>} @else {{{ p.t }}}}</td>
               <td>
                 @for (n of partes(c.sistema); track n) {
                   <span class="tag">{{ n }}</span>
@@ -149,11 +177,12 @@
               <td>{{ c.time }}</td>
               <td>{{ c.linguagem }}</td>
               <td class="data">{{ dataBr(c.data) }}</td>
-              <td class="obs" [title]="c.obs">{{ c.obs }}</td>
+              <td class="obs" [class.aberta]="obsAberta().has(c.id)" (click)="alternarObs(c.id)">@for (p of destaque(c.obs); track $index) {@if (p.m) {<mark>{{ p.t }}</mark>} @else {{{ p.t }}}}</td>
               <td class="acoes-linha">
                 <button class="btn mini ghost" data-abre-menu [class.aberto]="menu()?.card === c" (click)="abrirMenu(c, $event)" title="Ações">⋮</button>
               </td>
             </tr>
+          }
           }
           }
         </tbody>
@@ -437,6 +466,14 @@
         <button (click)="definirLabel(l, c.valor)">{{ c.label }}</button>
       }
       <button (click)="definirLabel(l, 'ignorar')">Ignorar</button>
+    } @else if (m.mais) {
+      <button (click)="painelSistemas.set(true); menu.set(null)">
+        Sistemas
+        @if (sugestoes().length) {
+          <span class="tag aviso">{{ sugestoes().length }}</span>
+        }
+      </button>
+      <button (click)="painelApontamento.set(true); menu.set(null)" title="Tempo por card, tipo e sistema no mês, para apontamento">Apontamento</button>
     } @else if (m.exportar) {
       <button (click)="copiarPlanilha(); menu.set(null)" title="Copia os cards filtrados para colar na planilha">⧉ Copiar p/ planilha</button>
       <button (click)="exportarCsv(); menu.set(null)" title="Baixa os cards filtrados em CSV">⤓ Baixar CSV</button>

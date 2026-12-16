@@ -29,6 +29,8 @@ interface Grupo {
   semanas: Semana[];
 }
 
+type Coluna = 'numero' | 'descricao' | 'sistema' | 'area' | 'time' | 'linguagem' | 'data' | 'obs';
+
 interface Barra {
   nome: string;
   qtd: number;
@@ -56,6 +58,15 @@ export class Cards {
   protected readonly busca = signal('');
   protected readonly sistema = signal('');
   protected readonly mes = signal(0);
+  protected readonly filtroLing = signal('');
+  protected readonly filtroArea = signal('');
+  protected readonly filtroTime = signal('');
+  protected readonly maisFiltros = signal(false);
+  protected readonly de = signal('');
+  protected readonly ate = signal('');
+  protected readonly ordem = signal<{ col: Coluna; dir: 1 | -1 } | null>(null);
+  protected readonly semanaAberta = signal<Record<string, boolean>>({});
+  protected readonly obsAberta = signal<Set<string>>(new Set());
   protected readonly graficos = signal(lerPref('devtools:graficos', '1') === '1');
   protected readonly anos = computed(() => {
     const s = new Set(this.store.cards().map((c) => +c.data.slice(0, 4)));
@@ -110,9 +121,44 @@ export class Cards {
     const termo = normalizar(this.busca());
     return (c: Card) =>
       (!this.sistema() || partes(c.sistema).includes(this.sistema())) &&
+      (!this.filtroLing() || partes(c.linguagem).includes(this.filtroLing())) &&
+      (!this.filtroArea() || partes(c.area).includes(this.filtroArea())) &&
+      (!this.filtroTime() || c.time === this.filtroTime()) &&
+      (!this.de() || c.data >= this.de()) &&
+      (!this.ate() || c.data <= this.ate()) &&
       (!this.soIncompletos() || c.incompleto) &&
       (!termo || normalizar(`${c.numero} ${c.descricao} ${c.sistema} ${c.linguagem} ${c.obs}`).includes(termo));
   });
+
+  protected readonly chips = computed(() => {
+    const l: { rotulo: string; limpar: () => void }[] = [];
+    if (this.busca().trim()) l.push({ rotulo: `“${this.busca().trim()}”`, limpar: () => this.busca.set('') });
+    if (this.sistema()) l.push({ rotulo: this.sistema(), limpar: () => this.sistema.set('') });
+    if (this.filtroLing()) l.push({ rotulo: this.filtroLing(), limpar: () => this.filtroLing.set('') });
+    if (this.filtroArea()) l.push({ rotulo: `Área ${this.filtroArea()}`, limpar: () => this.filtroArea.set('') });
+    if (this.filtroTime()) l.push({ rotulo: `Time ${this.filtroTime()}`, limpar: () => this.filtroTime.set('') });
+    if (this.de()) l.push({ rotulo: `de ${dataBr(this.de())}`, limpar: () => this.de.set('') });
+    if (this.ate()) l.push({ rotulo: `até ${dataBr(this.ate())}`, limpar: () => this.ate.set('') });
+    if (this.soIncompletos()) l.push({ rotulo: 'Só incompletos', limpar: () => this.soIncompletos.set(false) });
+    if (this.mes() && this.vista() === 'tabela') l.push({ rotulo: MESES[this.mes() - 1], limpar: () => this.mes.set(0) });
+    return l;
+  });
+
+  protected readonly filtrosExtras = computed(
+    () => [this.filtroLing(), this.filtroArea(), this.filtroTime(), this.de(), this.ate()].filter(Boolean).length,
+  );
+
+  protected limparTudo() {
+    this.busca.set('');
+    this.sistema.set('');
+    this.filtroLing.set('');
+    this.filtroArea.set('');
+    this.filtroTime.set('');
+    this.de.set('');
+    this.ate.set('');
+    this.soIncompletos.set(false);
+    if (this.vista() === 'tabela') this.mes.set(0);
+  }
 
   protected readonly filtrados = computed(() => {
     const casa = this.casaFiltro();
@@ -140,12 +186,78 @@ export class Cards {
       .sort(([a], [b]) => b - a)
       .map(([mes, cards]) => ({
         mes,
-        cards: cards.sort((a, b) => b.data.localeCompare(a.data) || b.numero - a.numero),
+        cards: cards.sort(this.comparador()),
         total: qtd[mes - 1],
         anteriores: qtd.slice(0, mes - 1).reduce((a, b) => a + b, 0),
         semanas: semanas(this.ano(), mes, cards, this.doAno().filter((c) => mesDe(c) === mes)),
       }));
   });
+
+  private comparador() {
+    const o = this.ordem();
+    const base = (a: Card, b: Card) => b.data.localeCompare(a.data) || b.numero - a.numero;
+    if (!o) return base;
+    const k = o.col;
+    return (a: Card, b: Card) =>
+      o.dir * (k === 'numero' ? a.numero - b.numero : String(a[k] ?? '').localeCompare(String(b[k] ?? ''), 'pt')) || base(a, b);
+  }
+
+  protected ordenar(col: Coluna) {
+    this.ordem.update((o) => (o?.col !== col ? { col, dir: 1 } : o.dir === 1 ? { col, dir: -1 } : null));
+  }
+
+  protected seta(col: Coluna) {
+    const o = this.ordem();
+    return o?.col === col ? (o.dir === 1 ? '▲' : '▼') : '';
+  }
+
+  // semana mais recente aberta; com filtro ativo, todas
+  protected aberta(mes: number, n: number, i: number) {
+    const v = this.semanaAberta()[`${this.ano()}-${mes}-${n}`];
+    return v ?? (i === 0 || this.chips().some((c) => c.rotulo !== MESES[this.mes() - 1]));
+  }
+
+  protected alternarSemana(mes: number, n: number, i: number) {
+    const k = `${this.ano()}-${mes}-${n}`;
+    this.semanaAberta.update((m) => ({ ...m, [k]: !this.aberta(mes, n, i) }));
+  }
+
+  protected alternarSemanas(g: Grupo) {
+    const abrir = g.semanas.some((s, i) => !this.aberta(g.mes, s.n, i));
+    this.semanaAberta.update((m) => ({ ...m, ...Object.fromEntries(g.semanas.map((s) => [`${this.ano()}-${g.mes}-${s.n}`, abrir])) }));
+  }
+
+  protected alternarObs(id: string) {
+    this.obsAberta.update((s) => {
+      const n = new Set(s);
+      n.has(id) ? n.delete(id) : n.add(id);
+      return n;
+    });
+  }
+
+  // trechos do texto com o termo buscado marcado
+  protected destaque(t: string): { t: string; m: boolean }[] {
+    const termo = this.busca().normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const n = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    if (!termo || n.length !== t.length) return [{ t, m: false }];
+    const r: { t: string; m: boolean }[] = [];
+    let i = 0;
+    for (let j = n.indexOf(termo); j >= 0; j = n.indexOf(termo, i)) {
+      if (j > i) r.push({ t: t.slice(i, j), m: false });
+      r.push({ t: t.slice(j, j + termo.length), m: true });
+      i = j + termo.length;
+    }
+    if (i < t.length) r.push({ t: t.slice(i), m: false });
+    return r;
+  }
+
+  protected dica(i: number) {
+    const q = this.porMes()[i];
+    const total = this.resumo().total || 1;
+    const ant = i ? this.porMes()[i - 1] : 0;
+    const delta = i && ant ? ` · ${q >= ant ? '+' : ''}${Math.round(((q - ant) / ant) * 100)}% vs ${MESES[i - 1].slice(0, 3)}` : '';
+    return `${MESES[i]}: ${q} ${q === 1 ? 'card' : 'cards'} · ${Math.round((q / total) * 100)}% do ano${delta}`;
+  }
 
   protected readonly VISTAS = [{ v: 'tabela', i: '▤', t: 'Tabela' }, ...LISTAS] as const;
   protected readonly vista = prefSignal('devtools:cards-vista', 'tabela' as 'tabela' | 'baixo' | 'lado', ['tabela', 'baixo', 'lado']);
@@ -159,7 +271,7 @@ export class Cards {
   protected readonly CAMPOS = CAMPOS;
   protected readonly labelsIssue = signal<string[] | null>(null);
   private readonly descLabels = signal<Record<string, string>>({});
-  protected readonly menu = signal<{ card?: Card; label?: string; exportar?: boolean; direita?: number; esquerda?: number; topo?: number; base?: number } | null>(null);
+  protected readonly menu = signal<{ card?: Card; label?: string; exportar?: boolean; mais?: boolean; direita?: number; esquerda?: number; topo?: number; base?: number } | null>(null);
 
   protected readonly painelSistemas = signal(false);
   protected nomeAdicionar = '';
@@ -326,10 +438,14 @@ export class Cards {
     this.posicionarMenu({ exportar: true }, ev);
   }
 
+  abrirMenuMais(ev: MouseEvent) {
+    this.posicionarMenu({ mais: true }, ev);
+  }
+
   // menu fixo na tela para não ser cortado pela rolagem; abre para cima perto do rodapé
-  private posicionarMenu(alvo: { card?: Card; label?: string; exportar?: boolean }, ev: MouseEvent) {
+  private posicionarMenu(alvo: { card?: Card; label?: string; exportar?: boolean; mais?: boolean }, ev: MouseEvent) {
     const m = this.menu();
-    if (m && m.card === alvo.card && m.label === alvo.label && m.exportar === alvo.exportar) return this.menu.set(null);
+    if (m && m.card === alvo.card && m.label === alvo.label && m.exportar === alvo.exportar && m.mais === alvo.mais) return this.menu.set(null);
     const r = (ev.currentTarget as HTMLElement).getBoundingClientRect();
     const cima = r.bottom + 180 > innerHeight;
     this.menu.set({
@@ -374,12 +490,18 @@ export class Cards {
     this.mes.set(v.mes);
   }
 
-  // na lista: ←/→ troca o mês, ↑/↓ troca o card
+  // ←/→ troca o mês; na lista, ↑/↓ troca o card
   teclas(e: KeyboardEvent) {
-    if (this.vista() === 'tabela' || this.form() || this.painelSistemas() || this.painelResumo()) return;
+    if (this.form() || this.painelSistemas() || this.painelResumo() || this.painelApontamento()) return;
     if (e.altKey || e.ctrlKey || e.metaKey || (e.target as HTMLElement).closest('input, textarea, select')) return;
-    if (e.key === 'ArrowLeft') this.irMes(this.anterior());
-    else if (e.key === 'ArrowRight') this.irMes(this.proximo());
+    const tabela = this.vista() === 'tabela';
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const esq = e.key === 'ArrowLeft';
+      if (tabela && !this.mes()) {
+        const ult = this.mesesComCards().filter((m) => m.startsWith(String(this.ano()))).pop();
+        if (ult) this.mes.set(+ult.slice(5, 7));
+      } else this.irMes(esq ? this.anterior() : this.proximo());
+    } else if (tabela) return;
     else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
       const l = this.grupos().flatMap((g) => g.cards);
       const i = l.findIndex((c) => c.id === this.selecionado()?.id) + (e.key === 'ArrowUp' ? -1 : 1);

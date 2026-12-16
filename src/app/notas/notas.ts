@@ -17,12 +17,23 @@ import { LISTAS, Texto, Vistas } from '../vistas';
 import { Versao, imprimir, lerVersoes, notaHtml, notaMarkdown, resumoMudanca } from './versoes';
 
 const CHAVE_ORDEM = 'devtools:notas-ordem';
-function lerOrdem(): string[] {
+const CHAVE_GRUPOS = 'devtools:notas-grupos';
+function lerOrdem(chave = CHAVE_ORDEM): string[] {
   try {
-    const o = JSON.parse(lerPref(CHAVE_ORDEM, '[]'));
+    const o = JSON.parse(lerPref(chave, '[]'));
     return Array.isArray(o) ? o : [];
   } catch {
     return [];
+  }
+}
+
+const CHAVE_CORES_TAG = 'devtools:cores-tags';
+
+function lerCoresTag(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_CORES_TAG) ?? '{}');
+  } catch {
+    return {};
   }
 }
 
@@ -31,7 +42,7 @@ function lerOrdem(): string[] {
   imports: [FormsModule, NgTemplateOutlet, Preencher, Vistas],
   templateUrl: './notas.html',
   styleUrl: './notas.css',
-  host: { '(document:keydown)': 'teclaDesfazer($event)', '(document:click)': 'menuNota.set(null)' },
+  host: { '(document:keydown)': 'teclaDesfazer($event)', '(document:click)': 'menuNota.set(null); menuBarra.set(false); menuCorTag.set(null)' },
 })
 export class Notas {
   private readonly store = inject(Store);
@@ -42,6 +53,7 @@ export class Notas {
 
   protected readonly busca = signal('');
   protected readonly visiveis = signal(new Set<string>());
+  private readonly expandidos = signal(new Map<string, boolean>());
   protected readonly form = signal<Nota | null>(null);
   protected readonly preencher = signal<string | null>(null);
   protected readonly semTitulo = signal(false);
@@ -61,7 +73,14 @@ export class Notas {
   protected readonly destaque = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('nota'));
 
   private readonly ordem = signal<string[]>(lerOrdem());
+  protected readonly modo = prefSignal('devtools:notas-ordem-modo', 'manual' as Modo, ['manual', 'recentes', 'titulo']);
+  protected readonly MODOS = [{ v: 'manual', t: 'Ordem manual' }, { v: 'recentes', t: 'Mais recentes' }, { v: 'titulo', t: 'Título (A-Z)' }];
+  protected readonly menuBarra = signal(false);
+  protected readonly todasTotal = computed(() => this.store.notas().length);
   private readonly todas = computed(() => {
+    const m = this.modo();
+    if (m === 'recentes') return [...this.store.notas()].sort((a, b) => b.atualizado.localeCompare(a.atualizado));
+    if (m === 'titulo') return [...this.store.notas()].sort((a, b) => a.titulo.localeCompare(b.titulo));
     const o = this.ordem();
     const pos = (id: string) => o.indexOf(id);
     return [...this.store.notas()].sort((a, b) => {
@@ -81,11 +100,169 @@ export class Notas {
     const ids = this.todas().map((n) => n.id).filter((id) => id !== de);
     ids.splice(ids.indexOf(alvo), 0, de);
     this.ordem.set(ids);
+    this.modo.set('manual');
     salvarPref(CHAVE_ORDEM, JSON.stringify(ids));
   }
 
+  private readonly termo = computed(() => this.busca().toLowerCase().trim());
+
+  protected dest(txt: string) {
+    const t = this.termo();
+    const low = txt.toLowerCase();
+    const out: { t: string; v: boolean }[] = [];
+    let i = 0;
+    for (let k = t ? low.indexOf(t) : -1; k >= 0; k = low.indexOf(t, i)) {
+      if (k > i) out.push({ t: txt.slice(i, k), v: false });
+      out.push({ t: txt.slice(k, k + t.length), v: true });
+      i = k + t.length;
+    }
+    if (i < txt.length) out.push({ t: txt.slice(i), v: false });
+    return out;
+  }
+
+  protected blocoAchou(b: Bloco) {
+    const t = this.termo();
+    return !!t && !b.secreto && (b.label.toLowerCase().includes(t) || b.conteudo.toLowerCase().includes(t));
+  }
+
+  // trecho do primeiro bloco que casa com a busca
+  protected trecho(n: Nota) {
+    const t = this.termo();
+    const b = t ? n.blocos.find((x) => this.blocoAchou(x)) : null;
+    if (!b) return null;
+    const flat = b.conteudo.replace(/\s+/g, ' ');
+    const k = flat.toLowerCase().indexOf(t);
+    const texto = k < 0 ? flat.slice(0, 80) : (k > 30 ? '…' : '') + flat.slice(Math.max(0, k - 30), k + t.length + 50);
+    return { label: b.label, texto };
+  }
+
+  protected saltar() {
+    if (!this.termo()) return;
+    setTimeout(() => document.querySelector('.modal-nota .achou, .lp-previa .achou')?.scrollIntoView({ block: 'center' }), 60);
+  }
+
+  protected abrir(n: Nota) {
+    this.abertaId.set(n.id);
+    this.saltar();
+  }
+
+  protected escolher(n: Nota) {
+    this.selId.set(n.id);
+    this.saltar();
+  }
+
+  protected limparFiltros() {
+    this.busca.set('');
+    this.tag.set(null);
+  }
+
+  protected quando(iso: string) {
+    const a = new Date(iso);
+    if (isNaN(+a)) return '';
+    const h = new Date();
+    const d = Math.round((Date.UTC(h.getFullYear(), h.getMonth(), h.getDate()) - Date.UTC(a.getFullYear(), a.getMonth(), a.getDate())) / 86400000);
+    if (d <= 0) return 'hoje';
+    if (d === 1) return 'ontem';
+    if (d < 30) return `há ${d}d`;
+    if (d < 365) return `há ${Math.floor(d / 30)} mes.`;
+    return `há ${Math.floor(d / 365)} ano(s)`;
+  }
+
+  protected readonly verUnificar = signal(false);
+  protected readonly escolhaUnir = signal<Record<string, string>>({});
+  protected readonly gruposDup = computed(() => {
+    const cont = new Map<string, number>();
+    for (const n of this.store.notas()) for (const t of new Set(n.tags ?? [])) cont.set(t, (cont.get(t) ?? 0) + 1);
+    const g = new Map<string, string[]>();
+    for (const t of cont.keys()) {
+      const k = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      g.set(k, [...(g.get(k) ?? []), t]);
+    }
+    return [...g.entries()]
+      .filter(([, v]) => v.length > 1)
+      .map(([k, v]) => ({ k, tags: v.sort((a, b) => cont.get(b)! - cont.get(a)! || a.localeCompare(b)), cont }));
+  });
+
+  protected destinoUnir(g: { k: string; tags: string[] }) {
+    return this.escolhaUnir()[g.k] ?? g.tags[0];
+  }
+
+  protected escolherUnir(k: string, t: string) {
+    this.escolhaUnir.update((m) => ({ ...m, [k]: t }));
+  }
+
+  protected unirTags(g: { k: string; tags: string[] }) {
+    const alvo = this.destinoUnir(g);
+    const set = new Set(g.tags);
+    let qtd = 0;
+    for (const n of this.store.notas()) {
+      if (!n.tags?.some((t) => set.has(t))) continue;
+      const tags = [...new Set(n.tags.map((t) => (set.has(t) ? alvo : t)))];
+      if (tags.length === n.tags.length && tags.every((t, i) => t === n.tags![i])) continue;
+      this.store.salvarNota({ ...n, tags });
+      qtd++;
+    }
+    const m = { ...this.coresTag() };
+    const cor = g.tags.map((t) => m[t]).find(Boolean);
+    for (const t of g.tags) delete m[t];
+    if (cor) m[alvo] = cor;
+    this.coresTag.set(m);
+    localStorage.setItem(CHAVE_CORES_TAG, JSON.stringify(m));
+    if (this.tag() && set.has(this.tag()!)) this.tag.set(alvo);
+    this.ui.avisar(`${qtd} nota(s) unificada(s) em "${alvo}"`);
+  }
+
+  protected readonly PALETA_TAG = ['#e5484d', '#f76b15', '#e5a50a', '#30a46c', '#12a594', '#3e63dd', '#8e4ec6', '#d6409f', '#8b8d98'];
+  protected readonly coresTag = signal<Record<string, string>>(lerCoresTag());
+  protected readonly menuCorTag = signal<{ t: string; x: number; y: number } | null>(null);
+
+  protected abrirCorTag(e: MouseEvent, t: string) {
+    e.preventDefault();
+    e.stopPropagation();
+    this.menuCorTag.set({ t, x: Math.min(e.clientX, window.innerWidth - 200), y: Math.min(e.clientY, window.innerHeight - 90) });
+  }
+
+  protected definirCorTag(t: string, cor: string | null) {
+    const m = { ...this.coresTag() };
+    if (cor) m[t] = cor;
+    else delete m[t];
+    this.coresTag.set(m);
+    localStorage.setItem(CHAVE_CORES_TAG, JSON.stringify(m));
+    this.menuCorTag.set(null);
+  }
+
+  protected corTag(t: string) {
+    const c = this.coresTag()[t];
+    if (c) return c;
+    let h = 0;
+    for (const c of t) h = (h * 31 + c.charCodeAt(0)) % 360;
+    return `hsl(${h} 55% 52%)`;
+  }
+
+  protected temVars(n: Nota) {
+    return n.blocos.some((b) => !b.secreto && partesVars(b.conteudo).some((p) => p.v));
+  }
+
+  protected tipos(n: Nota) {
+    const r: { i: string; t: string }[] = [];
+    if (n.blocos.some((b) => b.tabela)) r.push({ i: '▦', t: 'Tem tabela' });
+    if (n.blocos.some((b) => b.sql)) r.push({ i: 'SQL', t: 'Tem SQL' });
+    if (n.blocos.some((b) => b.secreto)) r.push({ i: '🔒', t: 'Tem bloco secreto' });
+    if (this.temVars(n)) r.push({ i: '{ }', t: 'Tem variáveis para preencher' });
+    return r;
+  }
+
+  protected sumario(n: Nota) {
+    const l = n.blocos.filter((b) => b.label.trim());
+    return n.blocos.length >= 4 && l.length >= 2 ? l : [];
+  }
+
+  protected irBloco(b: Bloco) {
+    document.getElementById('bl-' + b.id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+
   private readonly filtradas = computed(() => {
-    const t = this.busca().toLowerCase().trim();
+    const t = this.termo();
     const tag = this.tag();
     return this.todas()
       .filter((n) => !tag || n.tags?.includes(tag))
@@ -102,7 +279,7 @@ export class Notas {
   protected readonly ordenadas = computed(() => [...this.fixadas(), ...this.outras()]);
 
   protected readonly agrupar = prefSignal('devtools:notas-agrupar-v2', 'sim' as 'sim' | 'nao', ['sim', 'nao']);
-  protected readonly aberto = signal<string | null>(null);
+  protected readonly abertos = signal(new Set<string>(lerOrdem(CHAVE_GRUPOS)));
   protected readonly grupos = computed(() => {
     const m = new Map<string, Nota[]>();
     for (const n of this.ordenadas()) for (const t of n.tags?.length ? n.tags : [SEM_TAG]) m.set(t, [...(m.get(t) ?? []), n]);
@@ -111,8 +288,25 @@ export class Notas {
       .sort((a, b) => (a.tag === SEM_TAG ? 1 : b.tag === SEM_TAG ? -1 : a.tag.localeCompare(b.tag)));
   });
 
+  protected grupoAberto(tag: string) {
+    return !!this.termo() || this.abertos().has(tag);
+  }
+
+  protected readonly todosAbertos = computed(() => this.grupos().every((g) => this.abertos().has(g.tag)));
+
   alternarGrupo(tag: string) {
-    this.aberto.update((a) => (a === tag ? null : tag));
+    const s = new Set(this.abertos());
+    s.has(tag) ? s.delete(tag) : s.add(tag);
+    this.guardarGrupos(s);
+  }
+
+  alternarTodos() {
+    this.guardarGrupos(this.todosAbertos() ? new Set() : new Set(this.grupos().map((g) => g.tag)));
+  }
+
+  private guardarGrupos(s: Set<string>) {
+    this.abertos.set(s);
+    salvarPref(CHAVE_GRUPOS, JSON.stringify([...s]));
   }
 
   irPara(n: Nota) {
@@ -261,7 +455,13 @@ export class Notas {
 
   // texto dos blocos para o card; secretos ficam ocultos
   previa(n: Nota) {
-    return n.blocos.map((b) => ({ id: b.id, label: b.label, texto: b.secreto ? '•'.repeat(12) : b.tabela ? b.conteudo.replaceAll('\t', '  ') : b.conteudo }));
+    return n.blocos.map((b) => ({
+      id: b.id,
+      label: b.label,
+      sql: !!b.sql && !b.secreto,
+      grade: b.tabela && !b.secreto ? lerTsv(b.conteudo).slice(0, 4).map((l) => l.slice(0, 4)) : null,
+      texto: b.secreto ? '•'.repeat(12) : b.tabela ? b.conteudo.replaceAll('\t', '  ') : b.conteudo,
+    }));
   }
 
   // no markdown, clicar num link abre sem copiar
@@ -295,6 +495,26 @@ export class Notas {
     return t === null ? null : lerTsv(t);
   }
 
+  linhasTotal(b: Bloco) {
+    return b.conteudo.split('\n').length;
+  }
+
+  longo(b: Bloco) {
+    if (b.secreto || !b.conteudo) return false;
+    return this.linhasTotal(b) > (b.tabela ? 12 : 14) || b.conteudo.length > 2000;
+  }
+
+  retraido(b: Bloco) {
+    if (!this.longo(b) || this.blocoAchou(b)) return false;
+    return !(this.expandidos().get(b.id) ?? false);
+  }
+
+  alternarExpansao(b: Bloco) {
+    const m = new Map(this.expandidos());
+    m.set(b.id, this.retraido(b));
+    this.expandidos.set(m);
+  }
+
   linhasBloco(b: Bloco) {
     return Math.min(20, b.conteudo.split('\n').length + 1);
   }
@@ -318,6 +538,18 @@ export class Notas {
       el?.focus();
       el?.select();
     });
+  }
+
+  editandoNota(n: Nota) {
+    const r = this.rapida();
+    return !!r && n.blocos.some((b) => b.id === r.bloco);
+  }
+
+  salvarRapida(n: Nota) {
+    const r = this.rapida();
+    const b = n.blocos.find((x) => x.id === r?.bloco);
+    const el = document.querySelector<HTMLInputElement | HTMLTextAreaElement>('.rapida');
+    if (b && el) this.confirmarRapida(n, b, el.value);
   }
 
   cancelarRapida(e: Event) {
@@ -542,6 +774,7 @@ const nomeArquivo = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g
 
 const bloco = (): Bloco => ({ id: novoId(), label: '', conteudo: '' });
 
+type Modo = 'manual' | 'recentes' | 'titulo';
 type Vista = 'mural' | 'cards' | 'baixo' | 'lado';
 
 const SEM_TAG = 'Sem tag';

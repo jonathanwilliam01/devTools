@@ -1,14 +1,30 @@
 <div class="barra">
   <input data-busca class="busca" type="search" placeholder="Buscar notas... ( / )" [ngModel]="busca()" (ngModelChange)="busca.set($event)" />
-  <span class="dica">Use <code>{{ EXEMPLO }}</code> no conteúdo para preencher na hora de copiar.</span>
-  <app-vistas class="fim" [opcoes]="VISTAS" [(vista)]="vista" [(texto)]="texto" />
-  @if (lixeira().length) {
-    <button class="btn ghost" (click)="verLixeira.set(true)" title="Notas removidas nos últimos {{ DIAS_LIXEIRA }} dias">🗑 {{ lixeira().length }}</button>
+  <button class="btn ghost ajuda" (click)="ui.painel.set('atalhos')" [title]="'Use ' + EXEMPLO + ' no conteúdo para preencher na hora de copiar. Clique para ver os atalhos.'">?</button>
+  @if (busca().trim() || tag()) {
+    <span class="dica">{{ ordenadas().length }} de {{ todasTotal() }} nota(s)</span>
   }
-  <button class="btn ghost" (click)="arquivo.click()" title="Importar notas de um JSON exportado">⇪ Importar</button>
+  @if (gruposDup().length) {
+    <button class="btn ghost fim unir-tags" (click)="verUnificar.set(true)" title="Tags parecidas que podem ser unificadas">⚠ Unificar tags <small>{{ gruposDup().length }}</small></button>
+  }
+  <app-vistas [class.fim]="!gruposDup().length" [opcoes]="VISTAS" [(vista)]="vista" [(texto)]="texto" />
+  <select class="ordem" [ngModel]="modo()" (ngModelChange)="modo.set($event)" title="Ordenar notas">
+    @for (m of MODOS; track m.v) {
+      <option [value]="m.v">{{ m.t }}</option>
+    }
+  </select>
   <input #arquivo type="file" accept=".json,application/json" hidden (change)="importar(arquivo)" />
-  <button class="btn ghost" [class.on]="selecionando()" (click)="alternarSelecao()" title="Selecionar notas para exportar ou excluir">☑ Selecionar</button>
-  <button class="btn ghost" [class.on]="agrupar() === 'sim'" (click)="agrupar.set(agrupar() === 'sim' ? 'nao' : 'sim')" title="Menu lateral agrupado por tag">☷ Agrupar</button>
+  <span class="mais-nota">
+    <button class="btn ghost" [class.on]="selecionando() || agrupar() === 'sim'" (click)="$event.stopPropagation(); menuBarra.set(!menuBarra())" title="Mais opções">Mais opções@if (lixeira().length) { <small>{{ lixeira().length }}</small> }</button>
+    @if (menuBarra()) {
+      <div class="menu menu-nota" (click)="menuBarra.set(false)">
+        <button (click)="arquivo.click()">⇪ Importar JSON</button>
+        <button (click)="alternarSelecao()">{{ selecionando() ? '✓ ' : '☑ ' }}Selecionar notas</button>
+        <button (click)="agrupar.set(agrupar() === 'sim' ? 'nao' : 'sim')">{{ agrupar() === 'sim' ? '✓ ' : '☷ ' }}Menu lateral por tag</button>
+        <button (click)="verLixeira.set(true)">🗑 Lixeira @if (lixeira().length) { ({{ lixeira().length }}) }</button>
+      </div>
+    }
+  </span>
   <button class="btn primario" (click)="nova()" title="Nova nota (n)">+ Nova nota</button>
 </div>
 @if (selecionando()) {
@@ -25,7 +41,7 @@
   <div class="filtro-tags">
     <button class="chip" [class.on]="!tag()" (click)="tag.set(null)">Todas</button>
     @for (t of todasTags(); track t) {
-      <button class="chip" [class.on]="tag() === t" (click)="tag.set(tag() === t ? null : t)">{{ t }}</button>
+      <button class="chip" [style.--tc]="corTag(t)" (contextmenu)="abrirCorTag($event, t)" [class.on]="tag() === t" (click)="tag.set(tag() === t ? null : t)" [title]="tag() === t ? 'Filtro ativo: clique para remover' : 'Filtrar por ' + t">{{ t }}@if (tag() === t) { ✕ }</button>
     }
   </div>
 }
@@ -33,16 +49,17 @@
 <div class="corpo" [class.agrupado]="agrupar() === 'sim'">
   @if (agrupar() === 'sim') {
     <aside class="lateral">
+      <button class="grupo todos" (click)="alternarTodos()">{{ todosAbertos() ? 'Recolher todos' : 'Abrir todos' }}</button>
       @for (g of grupos(); track g.tag) {
-        <button class="grupo" [class.aberto]="aberto() === g.tag" (click)="alternarGrupo(g.tag)">
+        <button class="grupo" [class.aberto]="grupoAberto(g.tag)" (click)="alternarGrupo(g.tag)">
           <span class="seta">▾</span>
           <span class="grupo-nome">{{ g.tag }}</span>
           <small>{{ g.notas.length }}</small>
         </button>
-        @if (aberto() === g.tag) {
+        @if (grupoAberto(g.tag)) {
           @for (n of g.notas; track n.id) {
             <button class="item-nota" [class.on]="destaque() === n.id || (vista() !== 'mural' && vista() !== 'cards' && selecionada()?.id === n.id)" (click)="irPara(n)">
-              {{ n.titulo || 'sem título' }}
+              <ng-container *ngTemplateOutlet="tplDest; context: { $implicit: n.titulo || 'sem título' }" />
             </button>
           }
         }
@@ -52,7 +69,17 @@
     </aside>
   }
   <div class="conteudo">
-@if (vista() === 'mural') {
+@if (!ordenadas().length) {
+  <div class="vazio-nota">
+    @if (!todasTotal()) {
+      <p>Nenhuma nota ainda.</p>
+      <button class="btn primario" (click)="nova()">+ Criar a primeira nota</button>
+    } @else {
+      <p>Nada encontrado{{ busca().trim() ? ' para "' + busca().trim() + '"' : '' }}.</p>
+      <button class="btn" (click)="limparFiltros()">Limpar busca e filtros</button>
+    }
+  </div>
+} @else if (vista() === 'mural') {
   @if (fixadas().length) {
     <h3 class="secao">Fixadas</h3>
     <div class="mural">
@@ -89,38 +116,54 @@
         [class.destaque]="destaque() === n.id"
         [class.marcada]="selecionando() && marcadas().has(n.id)"
         tabindex="0"
-        (click)="selecionando() ? marcar(n) : abertaId.set(n.id)"
-        (keydown.enter)="abertaId.set(n.id)"
+        (click)="selecionando() ? marcar(n) : abrir(n)"
+        (keydown.enter)="abrir(n)"
       >
         <header>
           @if (selecionando()) {
             <input type="checkbox" class="sel" [checked]="marcadas().has(n.id)" (click)="$event.stopPropagation()" (change)="marcar(n)" />
           }
-          <h4>{{ n.titulo || 'sem título' }}</h4>
+          <h4><ng-container *ngTemplateOutlet="tplDest; context: { $implicit: n.titulo || 'sem título' }" /></h4>
           <button class="btn mini ghost pino" [class.on]="n.fixada" (click)="$event.stopPropagation(); fixar(n)" [title]="n.fixada ? 'Desafixar' : 'Fixar'">📌</button>
         </header>
         @if (n.tags?.length) {
           <div class="nota-tags">
             @for (t of n.tags; track t) {
-              <span class="chip mini">{{ t }}</span>
+              <span class="chip mini" [style.--tc]="corTag(t)" (contextmenu)="abrirCorTag($event, t)">{{ t }}</span>
             }
           </div>
         }
         <div class="card-corpo">
+          @if (trecho(n); as r) {
+            <pre class="trecho">@if (r.label) {<b>{{ r.label }}: </b>}<ng-container *ngTemplateOutlet="tplDest; context: { $implicit: r.texto }" /></pre>
+          }
           @for (b of previa(n); track b.id) {
             @if (b.label) {
               <span class="label">{{ b.label }}</span>
             }
-            @if (b.texto) {
-              <pre>{{ b.texto }}</pre>
+            @if (b.grade) {
+              <table class="mini-tabela">
+                @for (l of b.grade; track $index) {
+                  <tr>@for (c of l; track $index) {<td>{{ c }}</td>}</tr>
+                }
+              </table>
+            } @else if (b.texto) {
+              @if (b.sql) {
+                <pre class="sql" [innerHTML]="realcar(b.texto)"></pre>
+              } @else {
+                <pre>{{ b.texto }}</pre>
+              }
             }
           }
         </div>
-        <span class="lp-meta">{{ n.atualizado.slice(0, 10).split('-').reverse().join('/') }}</span>
+        <footer class="card-rodape">
+          <span class="tipos">@for (x of tipos(n); track x.i) {<span class="tipo" [title]="x.t">{{ x.i }}</span>}</span>
+          <span class="lp-meta" [title]="dataHora(n.atualizado)">{{ quando(n.atualizado) }}</span>
+        </footer>
       </article>
     }
   </div>
-} @else if (ordenadas().length) {
+} @else {
   <div class="lp" [class.lado]="vista() === 'lado'">
     <ul class="lp-lista">
       @for (n of ordenadas(); track n.id) {
@@ -134,7 +177,7 @@
         [class.alvo]="sobre() === n.id && arrastando() !== n.id"
         [attr.data-cor]="n.cor"
           [class.on]="selecionada()?.id === n.id"
-          (click)="selId.set(n.id)"
+          (click)="escolher(n)"
           (dblclick)="editar(n)"
           [id]="'nota-' + n.id"
         >
@@ -145,12 +188,21 @@
             @if (n.fixada) {
               <span class="mini-pino">📌</span>
             }
-            {{ n.titulo || 'sem título' }}
+            <ng-container *ngTemplateOutlet="tplDest; context: { $implicit: n.titulo || 'sem título' }" />
+            @for (x of tipos(n); track x.i) {
+              <span class="tipo" [title]="x.t">{{ x.i }}</span>
+            }
           </span>
-          <span class="lp-resumo">{{ resumo(n) }}</span>
-          <span class="lp-meta">{{ n.atualizado.slice(0, 10).split('-').reverse().join('/') }}</span>
+          <span class="lp-resumo">
+            @if (trecho(n); as r) {
+              @if (r.label) {<b>{{ r.label }}: </b>}<ng-container *ngTemplateOutlet="tplDest; context: { $implicit: r.texto }" />
+            } @else {
+              {{ resumo(n) }}
+            }
+          </span>
+          <span class="lp-meta" [title]="dataHora(n.atualizado)">{{ quando(n.atualizado) }}</span>
           @if (n.tags?.length) {
-            <span class="lp-tags">@for (t of n.tags; track t) {<span class="chip mini">{{ t }}</span>}</span>
+            <span class="lp-tags">@for (t of n.tags; track t) {<span class="chip mini" [style.--tc]="corTag(t)" (contextmenu)="abrirCorTag($event, t)">{{ t }}</span>}</span>
           }
         </li>
       }
@@ -165,7 +217,9 @@
   </div>
 </div>
 
-<ng-template #tplNota let-n>
+<ng-template #tplDest let-t>@for (p of dest(t); track $index) {@if (p.v) {<mark>{{ p.t }}</mark>} @else {<ng-container>{{ p.t }}</ng-container>}}</ng-template>
+
+<ng-template #tplNota let-n let-modal="modal">
   <article class="nota" draggable="true"
     (dragstart)="arrastando.set(n.id)"
     (dragend)="arrastando.set(null); sobre.set(null)"
@@ -174,17 +228,29 @@
     [class.arrasto]="arrastando() === n.id"
     [class.alvo]="sobre() === n.id && arrastando() !== n.id"
     [attr.data-cor]="n.cor" [id]="'nota-' + n.id" [class.destaque]="destaque() === n.id" [class.marcada]="selecionando() && marcadas().has(n.id)">
+    <div class="nota-topo">
     <header>
       @if (selecionando()) {
         <input type="checkbox" class="sel" [checked]="marcadas().has(n.id)" (change)="marcar(n)" title="Selecionar" />
       }
-      <h4 (dblclick)="editar(n)">{{ n.titulo }}</h4>
+      <h4 (dblclick)="editar(n)"><ng-container *ngTemplateOutlet="tplDest; context: { $implicit: n.titulo }" /></h4>
       <button class="btn mini ghost pino" [class.on]="n.fixada" (click)="fixar(n)" [title]="n.fixada ? 'Desafixar' : 'Fixar'">📌</button>
+      @if (modal) {
+        <button class="btn mini ghost fechar" (click)="abertaId.set(null)" title="Fechar (Esc)">✕</button>
+      }
     </header>
-    <div class="acoes-nota">
-      <button class="btn mini ghost" (click)="copiarTudo(n)">Copiar tudo</button>
-      <button class="btn mini ghost" (click)="duplicar(n)">Duplicar</button>
-      <button class="btn mini ghost" (click)="editar(n)">Editar</button>
+    <div class="acoes-nota" [class.editando-rapido]="editandoNota(n)">
+      @if (editandoNota(n)) {
+        <button class="btn mini ghost" (mousedown)="$event.preventDefault()" (click)="rapida.set(null)">Cancelar</button>
+        <button class="btn mini primario" (mousedown)="$event.preventDefault()" (click)="salvarRapida(n)" title="Ctrl+Enter">Salvar</button>
+      }
+      @if (temVars(n)) {
+        <button class="btn mini ghost" (click)="copiarTudo(n)" title="Preenche as variáveis e copia a nota inteira">✎ Preencher e copiar</button>
+      } @else {
+        <button class="btn mini ghost" (click)="copiarTudo(n)" title="Copiar a nota inteira"><span class="ic">⧉</span><span class="tx"> Copiar tudo</span></button>
+      }
+      <button class="btn mini ghost" (click)="duplicar(n)" title="Duplicar"><span class="ic">⎘</span><span class="tx"> Duplicar</span></button>
+      <button class="btn mini ghost" (click)="editar(n)" title="Editar"><span class="ic">✎</span><span class="tx"> Editar</span></button>
       <span class="mais-nota">
         <button class="btn mini ghost" (click)="$event.stopPropagation(); menuNota.set(menuNota() === n.id ? null : n.id)" title="Versões e exportar">⋯</button>
         @if (menuNota() === n.id) {
@@ -200,13 +266,24 @@
     @if (n.tags?.length) {
       <div class="nota-tags">
         @for (t of n.tags; track t) {
-          <button class="chip mini" (click)="tag.set(t)" title="Filtrar por tag">{{ t }}</button>
+          <button class="chip mini" [style.--tc]="corTag(t)" (contextmenu)="abrirCorTag($event, t)" (click)="tag.set(t)" title="Filtrar por tag · botão direito muda a cor">{{ t }}</button>
         }
       </div>
     }
+    </div>
+
+    @if (sumario(n); as sm) {
+      @if (sm.length) {
+        <nav class="sumario">
+          @for (b of sm; track b.id) {
+            <button class="chip mini" (click)="irBloco(b)">{{ b.label }}</button>
+          }
+        </nav>
+      }
+    }
 
     @for (b of n.blocos; track b.id) {
-      <div class="bloco">
+      <div class="bloco" [id]="'bl-' + b.id" [class.achou]="blocoAchou(b)">
         @if (b.label) {
           <span class="label">{{ b.label }}</span>
         }
@@ -221,7 +298,8 @@
             (keydown.control.enter)="confirmarRapida(n, b, $any($event.target).value)"
           ></textarea>
         } @else if (b.conteudo && celulas(b); as g) {
-          <div class="tabela-box">
+          <div class="tabela-box" [class.retraido]="retraido(b)">
+            <div class="corpo-retraivel">
             <table class="tabela">
               @for (linha of g; track $index; let i = $index) {
                 <tr>
@@ -247,6 +325,7 @@
                 </tr>
               }
             </table>
+            </div>
             <span class="acoes-tabela">
               @if (b.secreto) {
                 <button class="btn mini ghost" (click)="alternarVisivel(b)" title="Ocultar">◡</button>
@@ -255,7 +334,7 @@
             </span>
           </div>
         } @else if (b.conteudo) {
-          <div class="copiavel" (click)="clicarBloco($event, b)" (dblclick)="editarRapido(n, b)" title="Clique copia · duplo clique edita o bloco">
+          <div class="copiavel" [class.retraido]="retraido(b)" (click)="clicarBloco($event, b)" (dblclick)="editarRapido(n, b)" title="Clique copia · duplo clique edita o bloco">
             @if (b.secreto) {
               <pre>{{ exibir(b) }}</pre>
             } @else if (b.sql) {
@@ -275,6 +354,11 @@
             </span>
           </div>
         }
+        @if (longo(b)) {
+          <button class="btn mini ghost toggle-bloco" (click)="alternarExpansao(b)">
+            {{ retraido(b) ? '▾ Expandir (' + linhasTotal(b) + ' linhas)' : '▴ Retrair' }}
+          </button>
+        }
       </div>
     }
   </article>
@@ -283,8 +367,7 @@
 @if (aberta(); as n) {
   <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? abertaId.set(null) : null">
     <div class="dialogo modal-nota" (click)="$event.stopPropagation()">
-      <button class="btn mini ghost fechar" (click)="abertaId.set(null)" title="Fechar (Esc)">✕</button>
-      <ng-container *ngTemplateOutlet="tplNota; context: { $implicit: n }" />
+      <ng-container *ngTemplateOutlet="tplNota; context: { $implicit: n, modal: true }" />
     </div>
   </div>
 }
@@ -292,8 +375,14 @@
 @if (form(); as f) {
   <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? salvar() : null">
     <form class="dialogo" [attr.data-cor]="f.cor" (click)="$event.stopPropagation()" (ngSubmit)="salvar()" (keydown.control.enter)="salvar()">
-      <input class="titulo" name="titulo" [(ngModel)]="f.titulo" (ngModelChange)="semTitulo.set(false)" [class.erro]="semTitulo()" placeholder="Título (obrigatório)" required autofocus />
-      <input class="tags-edit" name="tags" [ngModel]="tagsTxt()" (ngModelChange)="tagsTxt.set($event)" placeholder="Tags separadas por vírgula (ex.: Jucesp, SQL)" list="tags-notas" />
+      <div class="form-topo">
+        <div class="form-topo-linha">
+          <input class="titulo" name="titulo" [(ngModel)]="f.titulo" (ngModelChange)="semTitulo.set(false)" [class.erro]="semTitulo()" placeholder="Título (obrigatório)" required autofocus />
+          <button type="button" class="btn" (click)="form.set(null)">Cancelar</button>
+          <button type="submit" class="btn primario">Salvar</button>
+        </div>
+        <input class="tags-edit" name="tags" [ngModel]="tagsTxt()" (ngModelChange)="tagsTxt.set($event)" placeholder="Tags separadas por vírgula (ex.: Jucesp, SQL)" list="tags-notas" />
+      </div>
       <datalist id="tags-notas">
         @for (t of todasTags(); track t) {
           <option [value]="t"></option>
@@ -377,8 +466,6 @@
 
       <div class="rodape">
         <button type="button" class="btn perigo ghost" style="margin-right: auto" (click)="remover(f)">Excluir</button>
-        <button type="button" class="btn" (click)="form.set(null)">Cancelar</button>
-        <button type="submit" class="btn primario">Salvar</button>
       </div>
     </form>
   </div>
@@ -451,4 +538,38 @@
 
 @if (preencher(); as p) {
   <app-preencher [texto]="p" (fechar)="preencher.set(null)" />
+}
+
+@if (menuCorTag(); as m) {
+  <div class="menu menu-cor-tag" [style.left.px]="m.x" [style.top.px]="m.y" (click)="$event.stopPropagation()" (contextmenu)="$event.preventDefault()">
+    <span class="dica">Cor da tag “{{ m.t }}”</span>
+    <div class="paleta-tag">
+      @for (c of PALETA_TAG; track c) {
+        <button type="button" class="amostra" [style.background]="c" [class.on]="coresTag()[m.t] === c" (click)="definirCorTag(m.t, c)"></button>
+      }
+    </div>
+    <button type="button" class="btn mini ghost" (click)="definirCorTag(m.t, null)">Automática</button>
+  </div>
+}
+
+@if (verUnificar()) {
+  <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? verUnificar.set(false) : null">
+    <div class="dialogo unificar" (click)="$event.stopPropagation()">
+      <h2>Unificar tags</h2>
+      <p class="dica">Tags com nome parecido. Escolha a que fica e unifique: as notas passam a usar só ela.</p>
+      @for (g of gruposDup(); track g.k) {
+        <div class="grupo-unir">
+          <div class="opcoes-unir">
+            @for (t of g.tags; track t) {
+              <label class="chk"><input type="radio" [name]="'u' + g.k" [checked]="destinoUnir(g) === t" (change)="escolherUnir(g.k, t)" /> <span class="chip mini" [style.--tc]="corTag(t)">{{ t }}</span> <small>{{ g.cont.get(t) }}</small></label>
+            }
+          </div>
+          <button class="btn mini primario" (click)="unirTags(g)">Unificar</button>
+        </div>
+      } @empty {
+        <p class="dica">Nada para unificar.</p>
+      }
+      <div class="rodape"><button class="btn" (click)="verUnificar.set(false)">Fechar</button></div>
+    </div>
+  </div>
 }

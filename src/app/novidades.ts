@@ -9,6 +9,40 @@ export interface Versao {
 
 export const NOVIDADES: Versao[] = [
   {
+    versao: '1.0.42',
+    data: '2026-12-16',
+    itens: [
+      { tipo: 'melhoria', texto: 'Histórico: clique no "O que foi feito" para ler o texto completo; o cabeçalho da tabela fica fixo ao rolar.' },
+      { tipo: 'novidade', texto: 'Histórico: semanas recolhíveis (a mais recente abre sozinha; com filtro, todas) e botão "Semanas" para abrir/recolher todas.' },
+      { tipo: 'novidade', texto: 'Histórico: Sistemas e Apontamento foram para o botão Mais; botão Filtros abre linguagem, área, time e período (de/até); chips dos filtros ativos e "Limpar tudo".' },
+      { tipo: 'novidade', texto: 'Histórico: ordenar clicando no cabeçalho da coluna; termo buscado fica destacado.' },
+      { tipo: 'melhoria', texto: 'Histórico: tooltip do gráfico mensal (% do ano e variação vs mês anterior), mês selecionado destacado, meses vazios visíveis e ←/→ troca o mês também na tabela.' },
+      { tipo: 'melhoria', texto: 'Histórico: botão ⋮ da linha com mais contraste.' },
+    ],
+  },
+  {
+    versao: '1.0.41',
+    data: '2026-12-16',
+    itens: [
+      { tipo: 'melhoria', texto: 'Histórico: card que vai direto para Fechar versão (sem passar por Validar) também é registrado, sem repetir se já estiver no histórico.' },
+      { tipo: 'melhoria', texto: 'Notas: barra fixa no topo da nota aberta, com título, tags, Copiar tudo, Duplicar, Editar e ⋯; em notas grandes não precisa mais rolar até o início.' },
+      { tipo: 'melhoria', texto: 'Notas: ao editar, título, tags, Cancelar e Salvar (destacado) ficam fixos no topo.' },
+      { tipo: 'melhoria', texto: 'Notas: ao editar um bloco com duplo clique, aparecem Cancelar e Salvar (destacado) na barra do topo da nota.' },
+      { tipo: 'novidade', texto: 'Notas: blocos e tabelas muito longos vêm retraídos; use Expandir/Retrair embaixo do bloco.' },
+      { tipo: 'novidade', texto: 'Notas: clique direito numa tag escolhe a cor dela (ou volta ao automático).' },
+      { tipo: 'novidade', texto: 'Notas: botão "Unificar tags" aparece quando há tags parecidas (ex.: egov e Egov); escolha a que fica e unifique em todas as notas.' },
+      { tipo: 'melhoria', texto: 'Notas: botão de fechar da nota aberta ficou discreto, ao lado do título (vermelho só ao passar o mouse).' },
+      { tipo: 'melhoria', texto: 'Notas: barra do topo mais limpa; Importar, Selecionar, Menu lateral e Lixeira foram para o menu ⋯, e a dica de variáveis virou o botão ?.' },
+      { tipo: 'novidade', texto: 'Notas: ordenar por ordem manual, mais recentes ou título (A-Z).' },
+      { tipo: 'melhoria', texto: 'Notas: data relativa ("hoje", "há 3d"), ícones de tipo (tabela, SQL, secreto, variáveis) e cor automática por tag.' },
+      { tipo: 'melhoria', texto: 'Notas: cards mostram SQL com destaque e miniatura de tabela; rótulos de bloco mais destacados.' },
+      { tipo: 'novidade', texto: 'Notas: busca mostra contagem, destaca o termo nos títulos, exibe o trecho encontrado e realça (e expande) o bloco que casou.' },
+      { tipo: 'novidade', texto: 'Notas: mini-sumário por rótulo em notas com muitos blocos; botão "Preencher e copiar" em notas com variáveis.' },
+      { tipo: 'melhoria', texto: 'Notas: menu lateral lembra os grupos abertos, tem "Abrir/Recolher todos" e abre os grupos com resultado na busca.' },
+      { tipo: 'melhoria', texto: 'Notas: estado vazio amigável (criar a primeira nota ou limpar a busca).' },
+    ],
+  },
+  {
     versao: '1.0.40',
     data: '2026-12-15',
     itens: [
@@ -106,7 +140,6 @@ export const NOVIDADES: Versao[] = [
     itens: [
       { tipo: 'novidade', texto: 'Notas: duplo clique num bloco ou tabela abre a edição da nota.' },
       { tipo: 'novidade', texto: 'Tarefas: card movido no quadro do GitHub acompanha a tarefa — Execução vai para Fazendo, Impedidos para Impedido, Pausados dev para A fazer. Só age quando o status do quadro muda (o que você move à mão não é desfeito).' },
-      { tipo: 'melhoria', texto: 'Histórico: card que vai direto para Fechar versão (sem passar por Validar) também é registrado, sem repetir se já estiver no histórico.' },
       { tipo: 'melhoria', texto: 'Ferramentas › JWT: ao colar uma URL ou texto com o token, fica só o JWT válido.' },
     ],
   },
