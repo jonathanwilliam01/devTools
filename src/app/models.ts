@@ -84,6 +84,8 @@ export interface Config {
   senha?: { salt: string; verificador: string } | null;
   // label do GitHub (chaveNome) -> campo do card
   labels?: Record<string, CampoCard | 'ignorar'>;
+  // sistema (chaveNome) -> linguagem, aprendido ao salvar card
+  linguagens?: Record<string, string>;
   // issues atribuídas já levadas às tarefas, para não recriar tarefa removida
   issuesVistas?: number[];
   // ids de MENUS escondidos na barra do topo

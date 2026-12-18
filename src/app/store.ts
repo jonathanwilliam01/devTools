@@ -115,7 +115,7 @@ export class Store {
     this.lixeira.update((a) => validas([...a, ...(d.lixeira ?? [])].filter((r, i, l) => !ativas.has(r.nota.id) && l.findIndex((x) => x.nota.id === r.nota.id) === i)));
     this.vars.update((v) => ({ ...d.vars, ...v }));
     this.sincronizarSistemas();
-    this.config.update((c) => ({ ...c, labels: { ...d.config?.labels, ...c.labels }, menusOcultos: c.menusOcultos ?? (d.config?.menusOcultos && semKanban(d.config.menusOcultos)), favoritas: unicos([...(c.favoritas ?? []), ...(d.config?.favoritas ?? [])]), vistas: unicos([...(c.vistas ?? []), ...(d.config?.vistas ?? [])]), ferramentasOcultas: c.ferramentasOcultas ?? d.config?.ferramentasOcultas, usoFerramentas: mesclarUso(c.usoFerramentas, d.config?.usoFerramentas), usoDesde: [c.usoDesde, d.config?.usoDesde].filter(Boolean).sort()[0] }));
+    this.config.update((c) => ({ ...c, labels: { ...d.config?.labels, ...c.labels }, linguagens: { ...d.config?.linguagens, ...c.linguagens }, menusOcultos: c.menusOcultos ?? (d.config?.menusOcultos && semKanban(d.config.menusOcultos)), favoritas: unicos([...(c.favoritas ?? []), ...(d.config?.favoritas ?? [])]), vistas: unicos([...(c.vistas ?? []), ...(d.config?.vistas ?? [])]), ferramentasOcultas: c.ferramentasOcultas ?? d.config?.ferramentasOcultas, usoFerramentas: mesclarUso(c.usoFerramentas, d.config?.usoFerramentas), usoDesde: [c.usoDesde, d.config?.usoDesde].filter(Boolean).sort()[0] }));
     const senhaArq = d.config?.senha;
     if (!senhaArq) return '';
     if (!this.config().senha) {
@@ -135,6 +135,11 @@ export class Store {
 
   salvarCard(c: Card) {
     const existe = this.cards().some((x) => x.id === c.id);
+    const unico = partes(c.sistema);
+    if (unico.length === 1 && c.linguagem.trim()) {
+      const k = chaveNome(this.normalizarSistema(unico[0]));
+      if (k) this.config.update((cf) => ({ ...cf, linguagens: { ...cf.linguagens, [k]: c.linguagem.trim() } }));
+    }
     this.cards.update((l) => upsert(l, { ...c, sistema: this.garantirSistemas(c.sistema) }));
     // card registrado conclui a tarefa com o mesmo número
     if (this.tarefas().some((t) => t.numeroCard === c.numero && t.status !== 'done')) {
@@ -197,7 +202,8 @@ export class Store {
 
   // todos os sistemas precisam estar no mapa, senão volta vazio
   private linguagemPadrao(sistemas: string[]) {
-    const l = partes(sistemas.join(',')).map((n) => LINGUAGEM_PADRAO[chaveNome(n)]);
+    const mapa = { ...LINGUAGEM_PADRAO, ...this.config().linguagens };
+    const l = partes(sistemas.join(',')).map((n) => mapa[chaveNome(n)]);
     return l.length && l.every(Boolean) ? unicos(l).join(', ') : '';
   }
 

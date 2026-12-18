@@ -9,6 +9,13 @@ export interface Versao {
 
 export const NOVIDADES: Versao[] = [
   {
+    versao: '1.0.43',
+    data: '2026-12-18',
+    itens: [
+      { tipo: 'correcao', texto: 'Cards: a linguagem escolhida para um sistema agora é lembrada (salva no navegador e no JSON) e preenche sozinha nos próximos cards.' },
+    ],
+  },
+  {
     versao: '1.0.42',
     data: '2026-12-16',
     itens: [
