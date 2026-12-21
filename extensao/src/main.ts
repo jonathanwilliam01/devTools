@@ -102,8 +102,7 @@ entradaDeTexto()
     const app = await bootstrapApplication(App, { providers: [provideBrowserGlobalErrorListeners()] });
     if (aviso) {
       const ui = app.injector.get(Ui);
-      ui.toast.set(aviso);
-      setTimeout(() => ui.toast.set(''), 10000);
+      ui.avisar(aviso, 'aviso');
     }
   })
   .catch((e) => console.error(e));

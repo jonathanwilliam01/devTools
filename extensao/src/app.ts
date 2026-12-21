@@ -112,8 +112,8 @@ export function aplicarTema() {
           @case ('ocr') { <ft-ocr /> }
         }
       </section>
-      @if (ui.toast()) {
-        <div class="toast">{{ ui.toast() }}</div>
+      @for (t of ui.toasts(); track t.id) {
+        <div class="toast">{{ t.msg }}</div>
       }
     </div>
   `,
