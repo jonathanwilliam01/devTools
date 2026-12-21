@@ -362,17 +362,20 @@ textarea.mono {
   font-family: var(--mono);
   font-size: 12.5px;
 }
-.sql .sq-k {
+.sql ::ng-deep .sq-k {
   color: var(--acento);
-  font-weight: 600;
+  font-weight: 700;
 }
-.sql .sq-s {
+.sql ::ng-deep .sq-f {
+  color: #a35fd1;
+}
+.sql ::ng-deep .sq-s {
   color: var(--p-baixa);
 }
-.sql .sq-n {
+.sql ::ng-deep .sq-n {
   color: var(--p-alta);
 }
-.sql .sq-c {
+.sql ::ng-deep .sq-c {
   color: var(--texto-2);
   font-style: italic;
 }

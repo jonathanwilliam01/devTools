@@ -19,6 +19,7 @@ export const NOVIDADES: Versao[] = [
       { tipo: 'melhoria', texto: 'Notificações no canto superior direito, empilhadas, com cor pela ação (verde ok, vermelho erro/exclusão, laranja aviso, azul informação) e animação de entrada e saída; clique fecha.' },
       { tipo: 'melhoria', texto: 'Notas: a notificação de criação diz o tipo (Nota, Tabela, Checklist ou SQL).' },
       { tipo: 'melhoria', texto: 'Notas: no editor, Excluir, Cancelar e Salvar ficam juntos no rodapé fixo, sempre visível ao rolar.' },
+      { tipo: 'correcao', texto: 'Notas: o realce de sintaxe SQL voltou a aparecer na visualização (palavras-chave em azul/negrito, funções em roxo, textos em verde, números em laranja, comentários em cinza).' },
       { tipo: 'correcao', texto: 'Notas: blocos longos sempre abrem retraídos (inclusive com busca ativa) e "Retrair"/"Expandir" funcionam normalmente.' },
     ],
   },

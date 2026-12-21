@@ -1,5 +1,7 @@
 import { PALAVRAS } from '../ferramentas/lib/sqlfmt';
 
+const FUNCOES = new Set('COUNT SUM AVG MIN MAX COALESCE NULLIF EXTRACT SUBSTRING TRIM UPPER LOWER ROUND ROW_NUMBER RANK DENSE_RANK CAST'.split(' '));
+
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 const RE = /(\{\{\s*[\w.-]+\s*\}\})|(--[^\n]*|\/\*[\s\S]*?\*\/)|('(?:[^']|'')*'?)|(\b\d+(?:\.\d+)?\b)|((?<!:):[A-Za-z_]\w*)|([A-Za-z_][\w$]*)/g;
@@ -16,7 +18,10 @@ export function realcarSql(sql: string) {
     else if (m[2]) html += `<span class="sq-c">${v}</span>`;
     else if (m[3]) html += `<span class="sq-s">${v}</span>`;
     else if (m[4]) html += `<span class="sq-n">${v}</span>`;
-    else html += PALAVRAS.has(m[0].toUpperCase()) ? `<span class="sq-k">${v}</span>` : v;
+    else {
+      const u = m[0].toUpperCase();
+      html += FUNCOES.has(u) ? `<span class="sq-f">${v}</span>` : PALAVRAS.has(u) ? `<span class="sq-k">${v}</span>` : v;
+    }
   }
   return html + esc(sql.slice(pos));
 }
