@@ -290,7 +290,10 @@ export class Store {
     }
     const nova = !ant;
     this.notas.update((l) => upsert(l, n));
-    if (nova && !restaurando) this.registro.avisar('criado', `Nota "${n.titulo}" criada`, '/notas');
+    if (nova && !restaurando) {
+      const b = n.blocos[0];
+      this.registro.avisar('criado', b?.checklist ? `Checklist "${n.titulo}" criado` : b?.sql ? `SQL "${n.titulo}" criado` : b?.tabela ? `Tabela "${n.titulo}" criada` : `Nota "${n.titulo}" criada`, '/notas');
+    }
   }
 
   // volta a última alteração de nota (a nota precisa ainda existir)
@@ -350,7 +353,7 @@ export class Store {
       const a = mapa.get(t.id);
       if (a && a.status !== t.status) this.registro.registrar('movido', `Tarefa ${titulo(t)}: ${nomeStatus(a.status)} → ${nomeStatus(t.status)}`, '/tarefas');
     }
-    if (criadas.length) this.ui.avisar(criadas.length === 1 ? 'Tarefa criada' : `${criadas.length} tarefas criadas`);
+    if (criadas.length) this.ui.avisar(criadas.length === 1 ? 'Tarefa criada' : `${criadas.length} tarefas criadas`, 'ok');
     if (excluidas.length) this.ui.avisar(excluidas.length === 1 ? 'Tarefa excluída' : `${excluidas.length} tarefas excluídas`);
   }
 }

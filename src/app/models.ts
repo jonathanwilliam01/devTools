@@ -24,6 +24,7 @@ export interface Bloco {
   conteudo: string; // secreto com senha mestra: "enc:<iv>:<dados>"
   secreto?: boolean;
   tabela?: boolean; // conteudo em TSV
+  checklist?: boolean; // conteudo com uma linha "- [x] item" por item
   sql?: boolean; // destaque de sintaxe e botão formatar
 }
 

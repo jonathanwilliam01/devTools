@@ -239,6 +239,8 @@
   <app-painel-novidades [versoes]="novidades()" (fechar)="fecharNovidades()" />
 }
 
-@if (ui.toast()) {
-  <div class="toast">{{ ui.toast() }}</div>
-}
+<div class="toasts" aria-live="polite">
+  @for (t of ui.toasts(); track t.id) {
+    <div class="toast" [class]="'toast ' + t.tipo + (t.saindo ? ' saindo' : '')" (click)="ui.fechar(t.id)">{{ t.msg }}</div>
+  }
+</div>

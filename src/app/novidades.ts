@@ -9,6 +9,20 @@ export interface Versao {
 
 export const NOVIDADES: Versao[] = [
   {
+    versao: '1.0.44',
+    data: '2026-12-21',
+    itens: [
+      { tipo: 'novidade', texto: 'Notas: o botão "Nova nota" abre um menu para escolher Texto, Tabela, Checklist ou SQL.' },
+      { tipo: 'novidade', texto: 'Notas: bloco Checklist; na nota aberta dá para marcar, excluir e adicionar itens e arrastar (⠿ ou a própria linha) para mover; cada ação grava na hora.' },
+      { tipo: 'novidade', texto: 'Notas: itens do checklist numerados; o botão "Zerar" desmarca todos para reusar o roteiro.' },
+      { tipo: 'novidade', texto: 'Notas: tipo SQL já abre com o destaque de sintaxe ligado.' },
+      { tipo: 'melhoria', texto: 'Notificações no canto superior direito, empilhadas, com cor pela ação (verde ok, vermelho erro/exclusão, laranja aviso, azul informação) e animação de entrada e saída; clique fecha.' },
+      { tipo: 'melhoria', texto: 'Notas: a notificação de criação diz o tipo (Nota, Tabela, Checklist ou SQL).' },
+      { tipo: 'melhoria', texto: 'Notas: no editor, Excluir, Cancelar e Salvar ficam juntos no rodapé fixo, sempre visível ao rolar.' },
+      { tipo: 'correcao', texto: 'Notas: blocos longos sempre abrem retraídos (inclusive com busca ativa) e "Retrair"/"Expandir" funcionam normalmente.' },
+    ],
+  },
+  {
     versao: '1.0.43',
     data: '2026-12-18',
     itens: [

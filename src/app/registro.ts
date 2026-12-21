@@ -32,7 +32,7 @@ export class Registro {
   // log + aviso na tela
   avisar(tipo: TipoMov, texto: string, rota: string) {
     this.registrar(tipo, texto, rota);
-    this.ui.avisar(texto);
+    this.ui.avisar(texto, tipo === 'excluido' ? 'erro' : tipo === 'movido' ? 'info' : 'ok');
   }
 
   marcarLidas() {

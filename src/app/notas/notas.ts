@@ -10,6 +10,7 @@ import { Bloco, CORES, DIAS_LIXEIRA, Nota, Removida, novoId } from '../models';
 import { formatarSql } from '../ferramentas/lib/sqlfmt';
 import { realcarSql } from './sql';
 import { Preencher, copiarOuPreencher, partesVars } from './preencher';
+import { Item, comMarcas, lerChecklist, paraChecklist } from './checklist';
 import { gradeVazia, letraColuna, lerTsv, paraTsv } from './tabela';
 import { markdown } from '../markdown';
 import { lerPref, prefSignal, salvarPref } from '../pref';
@@ -42,7 +43,7 @@ function lerCoresTag(): Record<string, string> {
   imports: [FormsModule, NgTemplateOutlet, Preencher, Vistas],
   templateUrl: './notas.html',
   styleUrl: './notas.css',
-  host: { '(document:keydown)': 'teclaDesfazer($event)', '(document:click)': 'menuNota.set(null); menuBarra.set(false); menuCorTag.set(null)' },
+  host: { '(document:keydown)': 'teclaDesfazer($event)', '(document:click)': 'menuNota.set(null); menuBarra.set(false); menuNovo.set(false); menuCorTag.set(null)' },
 })
 export class Notas {
   private readonly store = inject(Store);
@@ -66,6 +67,8 @@ export class Notas {
   protected readonly todasTags = computed(() => [...new Set(this.store.notas().flatMap((n) => n.tags ?? []))].sort((a, b) => a.localeCompare(b)));
   // células das tabelas em edição, por id do bloco
   protected readonly grades = new Map<string, string[][]>();
+  // itens das checklists em edição, por id do bloco
+  protected readonly listas = new Map<string, Item[]>();
   protected readonly letra = letraColuna;
   // edição rápida no lugar: célula (i, j) ou bloco de texto (sem i)
   protected readonly rapida = signal<{ bloco: string; i?: number; j?: number } | null>(null);
@@ -76,6 +79,7 @@ export class Notas {
   protected readonly modo = prefSignal('devtools:notas-ordem-modo', 'manual' as Modo, ['manual', 'recentes', 'titulo']);
   protected readonly MODOS = [{ v: 'manual', t: 'Ordem manual' }, { v: 'recentes', t: 'Mais recentes' }, { v: 'titulo', t: 'Título (A-Z)' }];
   protected readonly menuBarra = signal(false);
+  protected readonly menuNovo = signal(false);
   protected readonly todasTotal = computed(() => this.store.notas().length);
   private readonly todas = computed(() => {
     const m = this.modo();
@@ -246,6 +250,7 @@ export class Notas {
   protected tipos(n: Nota) {
     const r: { i: string; t: string }[] = [];
     if (n.blocos.some((b) => b.tabela)) r.push({ i: '▦', t: 'Tem tabela' });
+    if (n.blocos.some((b) => b.checklist)) r.push({ i: '☑', t: 'Tem checklist' });
     if (n.blocos.some((b) => b.sql)) r.push({ i: 'SQL', t: 'Tem SQL' });
     if (n.blocos.some((b) => b.secreto)) r.push({ i: '🔒', t: 'Tem bloco secreto' });
     if (this.temVars(n)) r.push({ i: '{ }', t: 'Tem variáveis para preencher' });
@@ -357,18 +362,28 @@ export class Notas {
     });
   }
 
-  nova() {
+  nova(tipo: 'texto' | 'tabela' | 'checklist' | 'sql' = 'texto') {
     this.grades.clear();
+    this.listas.clear();
     this.semTitulo.set(false);
     this.tagsTxt.set(this.tag() ?? '');
-    this.form.set({ id: novoId(), titulo: '', blocos: [bloco()], fixada: false, cor: '', atualizado: '' });
+    const f: Nota = { id: novoId(), titulo: '', blocos: [], fixada: false, cor: '', atualizado: '' };
+    if (tipo === 'tabela') this.addTabela(f);
+    else if (tipo === 'checklist') this.addChecklist(f);
+    else {
+      this.addBloco(f);
+      if (tipo === 'sql') f.blocos[0].sql = true;
+    }
+    this.form.set(f);
   }
 
   editar(n: Nota) {
     if (this.cofre.bloqueado() && n.blocos.some((b) => b.secreto)) return this.pedirCofre();
     const f = this.cofre.abrirNota(n);
     this.grades.clear();
+    this.listas.clear();
     f.blocos.filter((b) => b.tabela).forEach((b) => this.grades.set(b.id, lerTsv(b.conteudo)));
+    f.blocos.filter((b) => b.checklist).forEach((b) => this.listas.set(b.id, lerChecklist(b.conteudo)));
     this.semTitulo.set(false);
     this.tagsTxt.set((f.tags ?? []).join(', '));
     this.form.set(f);
@@ -387,6 +402,7 @@ export class Notas {
   private copiaBloco(b: Bloco) {
     const c = { ...b, id: novoId() };
     if (b.tabela) this.grades.set(c.id, structuredClone(this.grades.get(b.id) ?? gradeVazia()));
+    if (b.checklist) this.listas.set(c.id, structuredClone(this.listas.get(b.id) ?? []));
     return c;
   }
 
@@ -412,7 +428,7 @@ export class Notas {
     if (!f) return;
     if (this.cofre.bloqueado() && f.blocos.some((b) => b.secreto)) return this.pedirCofre();
     const blocos = f.blocos
-      .map((b) => (b.tabela ? { ...b, conteudo: paraTsv(this.grades.get(b.id) ?? []) } : b))
+      .map((b) => (b.tabela ? { ...b, conteudo: paraTsv(this.grades.get(b.id) ?? []) } : b.checklist ? { ...b, conteudo: paraChecklist(this.listas.get(b.id) ?? []) } : b))
       .filter((b) => b.label.trim() || b.conteudo.trim());
     if (!f.titulo.trim()) {
       if (!blocos.length) return this.form.set(null);
@@ -450,7 +466,7 @@ export class Notas {
   // primeira linha não secreta, para a lista
   resumo(n: Nota) {
     const b = n.blocos.find((b) => !b.secreto && !b.tabela && b.conteudo.trim());
-    return b?.conteudo.trim().split('\n')[0] ?? '';
+    return comMarcas(b?.conteudo.trim().split('\n')[0] ?? '');
   }
 
   // texto dos blocos para o card; secretos ficam ocultos
@@ -460,7 +476,7 @@ export class Notas {
       label: b.label,
       sql: !!b.sql && !b.secreto,
       grade: b.tabela && !b.secreto ? lerTsv(b.conteudo).slice(0, 4).map((l) => l.slice(0, 4)) : null,
-      texto: b.secreto ? '•'.repeat(12) : b.tabela ? b.conteudo.replaceAll('\t', '  ') : b.conteudo,
+      texto: b.secreto ? '•'.repeat(12) : b.tabela ? b.conteudo.replaceAll('\t', '  ') : b.checklist ? comMarcas(b.conteudo) : b.conteudo,
     }));
   }
 
@@ -505,7 +521,7 @@ export class Notas {
   }
 
   retraido(b: Bloco) {
-    if (!this.longo(b) || this.blocoAchou(b)) return false;
+    if (!this.longo(b)) return false;
     return !(this.expandidos().get(b.id) ?? false);
   }
 
@@ -593,6 +609,122 @@ export class Notas {
 
   addBloco(f: Nota) {
     f.blocos.push(bloco());
+  }
+
+  addChecklist(f: Nota) {
+    const b = { ...bloco(), checklist: true };
+    this.listas.set(b.id, [{ ok: false, t: '' }]);
+    f.blocos.push(b);
+  }
+
+  // arrastar item: de (posição) para a posição do item solto
+  protected readonly ckDrag = signal<{ b: string; de: number; sobre: number | null } | null>(null);
+
+  ckInicio(e: DragEvent, b: string, de: number) {
+    e.stopPropagation();
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', '');
+      const row = (e.target as HTMLElement).closest('.ck-item');
+      if (row) e.dataTransfer.setDragImage(row, 10, 10);
+    }
+    this.ckDrag.set({ b, de, sobre: null });
+  }
+
+  ckSobre(e: DragEvent, b: string, i: number) {
+    const d = this.ckDrag();
+    if (!d || d.b !== b) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (d.sobre !== i) this.ckDrag.set({ ...d, sobre: i });
+  }
+
+  ckAlvo(b: string, i: number) {
+    const d = this.ckDrag();
+    if (!d || d.b !== b || d.sobre !== i || d.de === i) return '';
+    return d.de > i ? 'cima' : 'baixo';
+  }
+
+  ckArrasto(b: string, i: number) {
+    const d = this.ckDrag();
+    return d?.b === b && d.de === i;
+  }
+
+  ckFim() {
+    this.ckDrag.set(null);
+  }
+
+  // devolve a lista reordenada, ou null se nada mudou
+  private ckSoltar(e: DragEvent, b: string, l: Item[], para: number) {
+    const d = this.ckDrag();
+    this.ckDrag.set(null);
+    if (!d || d.b !== b) return null;
+    e.preventDefault();
+    e.stopPropagation();
+    if (d.de === para) return null;
+    const novo = [...l];
+    novo.splice(para, 0, novo.splice(d.de, 1)[0]);
+    return novo;
+  }
+
+  soltarItem(e: DragEvent, n: Nota, b: Bloco, para: number) {
+    const l = this.ckSoltar(e, b.id, this.itens(b), para);
+    if (l) this.gravarItens(n, b, l);
+  }
+
+  soltarItemEdit(e: DragEvent, id: string, para: number) {
+    const l = this.ckSoltar(e, id, this.listas.get(id)!, para);
+    if (l) this.listas.set(id, l);
+  }
+
+  removerItemEdit(l: Item[], i: number) {
+    l.splice(i, 1);
+    if (!l.length) l.push({ ok: false, t: '' });
+  }
+
+  // Enter cria item logo abaixo e foca nele
+  itemAbaixo(e: Event, id: string, l: Item[], i: number) {
+    e.preventDefault();
+    l.splice(i + 1, 0, { ok: false, t: '' });
+    setTimeout(() => document.querySelector<HTMLInputElement>(`[data-ck="${id}-${i + 1}"]`)?.focus());
+  }
+
+  // visualização: cada ação grava na hora
+  itens(b: Bloco) {
+    return lerChecklist(b.conteudo);
+  }
+
+  feitos(b: Bloco) {
+    const l = this.itens(b);
+    return `${l.filter((i) => i.ok).length}/${l.length}`;
+  }
+
+  private gravarItens(n: Nota, b: Bloco, l: Item[]) {
+    const conteudo = paraChecklist(l);
+    this.store.salvarNota({ ...n, blocos: n.blocos.map((x) => (x.id === b.id ? { ...x, conteudo } : x)), atualizado: new Date().toISOString() });
+  }
+
+  alternarItem(n: Nota, b: Bloco, i: number) {
+    const l = this.itens(b);
+    l[i].ok = !l[i].ok;
+    this.gravarItens(n, b, l);
+  }
+
+  excluirItem(n: Nota, b: Bloco, i: number) {
+    const l = this.itens(b);
+    l.splice(i, 1);
+    this.gravarItens(n, b, l);
+  }
+
+  zerarItens(n: Nota, b: Bloco) {
+    this.gravarItens(n, b, this.itens(b).map((i) => ({ ...i, ok: false })));
+  }
+
+  novoItem(n: Nota, b: Bloco, el: HTMLInputElement) {
+    const t = el.value.trim();
+    if (!t) return;
+    el.value = '';
+    this.gravarItens(n, b, [...this.itens(b), { ok: false, t }]);
   }
 
   addTabela(f: Nota) {
@@ -705,7 +837,7 @@ export class Notas {
     for (const n of notas) {
       const blocos: Bloco[] = n.blocos
         .filter((b: Bloco) => b && typeof b.conteudo === 'string')
-        .map((b: Bloco) => ({ id: novoId(), label: String(b.label ?? ''), conteudo: b.conteudo, secreto: !!b.secreto, tabela: !!b.tabela, sql: !!b.sql }));
+        .map((b: Bloco) => ({ id: novoId(), label: String(b.label ?? ''), conteudo: b.conteudo, secreto: !!b.secreto, tabela: !!b.tabela, checklist: !!b.checklist, sql: !!b.sql }));
       const tags = Array.isArray(n.tags) ? n.tags.map(String) : [];
       const cor = CORES.includes(n.cor) ? n.cor : '';
       this.store.salvarNota(await this.cofre.selar({ id: novoId(), titulo: n.titulo, blocos, tags, cor, fixada: false, atualizado: agora }));

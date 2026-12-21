@@ -25,7 +25,17 @@
       </div>
     }
   </span>
-  <button class="btn primario" (click)="nova()" title="Nova nota (n)">+ Nova nota</button>
+  <span class="mais-nota">
+    <button class="btn primario" (click)="$event.stopPropagation(); menuNovo.set(!menuNovo())" title="Nova nota">+ Nova nota ▾</button>
+    @if (menuNovo()) {
+      <div class="menu menu-nota" (click)="menuNovo.set(false)">
+        <button (click)="nova('texto')">≡ Texto (n)</button>
+        <button (click)="nova('tabela')">▦ Tabela</button>
+        <button (click)="nova('checklist')">☑ Checklist</button>
+        <button (click)="nova('sql')">‹› SQL</button>
+      </div>
+    }
+  </span>
 </div>
 @if (selecionando()) {
   <div class="barra-sel">
@@ -297,6 +307,38 @@
             (keydown.escape)="cancelarRapida($event)"
             (keydown.control.enter)="confirmarRapida(n, b, $any($event.target).value)"
           ></textarea>
+        } @else if (b.checklist && !b.secreto) {
+          <div class="checklist">
+            @for (it of itens(b); track $index; let i = $index) {
+              <div
+                class="ck-item"
+                draggable="true"
+                [class.feito]="it.ok"
+                [class.arrasto]="ckArrasto(b.id, i)"
+                [attr.data-alvo]="ckAlvo(b.id, i)"
+                (dragstart)="ckInicio($event, b.id, i)"
+                (dragend)="ckFim()"
+                (dragover)="ckSobre($event, b.id, i)"
+                (drop)="soltarItem($event, n, b, i)"
+              >
+                <span class="ck-grip" title="Arraste para mover">⠿</span>
+                <span class="ck-num">{{ i + 1 }}.</span>
+                <input type="checkbox" [checked]="it.ok" (change)="alternarItem(n, b, i)" />
+                <span class="ck-txt"><ng-container *ngTemplateOutlet="tplDest; context: { $implicit: it.t }" /></span>
+                <span class="ck-acoes">
+                  <button class="btn mini ghost perigo" (click)="excluirItem(n, b, i)" title="Excluir item">✕</button>
+                </span>
+              </div>
+            }
+            <div class="ck-rodape">
+              <input class="ck-novo" #novo placeholder="+ Novo item (Enter)" (keydown.enter)="novoItem(n, b, novo)" />
+              <small class="ck-cont" title="Feitos">{{ feitos(b) }}</small>
+              @if (!feitos(b).startsWith('0/')) {
+                <button class="btn mini ghost" (click)="zerarItens(n, b)" title="Desmarcar todos">↺ Zerar</button>
+              }
+              <button class="btn mini ghost" (click)="copiarBloco(b)" title="Copiar checklist">⧉</button>
+            </div>
+          </div>
         } @else if (b.conteudo && celulas(b); as g) {
           <div class="tabela-box" [class.retraido]="retraido(b)">
             <div class="corpo-retraivel">
@@ -378,8 +420,6 @@
       <div class="form-topo">
         <div class="form-topo-linha">
           <input class="titulo" name="titulo" [(ngModel)]="f.titulo" (ngModelChange)="semTitulo.set(false)" [class.erro]="semTitulo()" placeholder="Título (obrigatório)" required autofocus />
-          <button type="button" class="btn" (click)="form.set(null)">Cancelar</button>
-          <button type="submit" class="btn primario">Salvar</button>
         </div>
         <input class="tags-edit" name="tags" [ngModel]="tagsTxt()" (ngModelChange)="tagsTxt.set($event)" placeholder="Tags separadas por vírgula (ex.: Jucesp, SQL)" list="tags-notas" />
       </div>
@@ -396,7 +436,7 @@
             <label class="chk" [title]="cofre.ativo() ? 'Cifrado com a senha mestra' : 'Oculta na tela; defina a senha mestra (🔒) para cifrar'">
               <input type="checkbox" [name]="'s' + b.id" [(ngModel)]="b.secreto" /> secreto
             </label>
-            @if (!b.tabela) {
+            @if (!b.tabela && !b.checklist) {
               <label class="chk" title="Destaque de sintaxe SQL">
                 <input type="checkbox" [name]="'q' + b.id" [(ngModel)]="b.sql" /> SQL
               </label>
@@ -448,6 +488,36 @@
               <button type="button" class="btn mini" (click)="addColuna(g)">+ Coluna</button>
               <span class="dica">Enter desce; colar do Excel preenche várias células.</span>
             </div>
+          } @else if (b.checklist) {
+            @let li = listas.get(b.id)!;
+            <div class="ck-edit">
+              @for (it of li; track it; let k = $index) {
+                <div
+                  class="ck-item"
+                  [class.arrasto]="ckArrasto(b.id, k)"
+                  [attr.data-alvo]="ckAlvo(b.id, k)"
+                  (dragover)="ckSobre($event, b.id, k)"
+                  (drop)="soltarItemEdit($event, b.id, k)"
+                >
+                  <span class="ck-grip" draggable="true" (dragstart)="ckInicio($event, b.id, k)" (dragend)="ckFim()" title="Arraste para mover">⠿</span>
+                  <span class="ck-num">{{ k + 1 }}.</span>
+                  <input type="checkbox" [(ngModel)]="it.ok" [ngModelOptions]="{ standalone: true }" title="Marcado" />
+                  <input
+                    class="ck-in"
+                    [attr.data-ck]="b.id + '-' + k"
+                    [(ngModel)]="it.t"
+                    [ngModelOptions]="{ standalone: true }"
+                    (keydown.enter)="itemAbaixo($event, b.id, li, k)"
+                    placeholder="Item"
+                  />
+                  <button type="button" class="btn mini ghost perigo" (click)="removerItemEdit(li, k)" title="Remover item">✕</button>
+                </div>
+              }
+            </div>
+            <div class="linha">
+              <button type="button" class="btn mini" (click)="li.push({ ok: false, t: '' })">+ Item</button>
+              <span class="dica">Enter cria o item abaixo; arraste ⠿ para mover.</span>
+            </div>
           } @else {
             <textarea [name]="'c' + b.id" [(ngModel)]="b.conteudo" [rows]="b.sql ? 8 : 3" [class.mono]="b.sql" [placeholder]="'Conteúdo copiável (aceita ' + EXEMPLO + ')'"></textarea>
           }
@@ -456,6 +526,7 @@
       <div class="add-blocos">
         <button type="button" class="btn" (click)="addBloco(f)">+ Bloco</button>
         <button type="button" class="btn" (click)="addTabela(f)">+ Tabela</button>
+        <button type="button" class="btn" (click)="addChecklist(f)">+ Checklist</button>
       </div>
 
       <div class="cores">
@@ -464,8 +535,10 @@
         }
       </div>
 
-      <div class="rodape">
+      <div class="rodape form-rodape">
         <button type="button" class="btn perigo ghost" style="margin-right: auto" (click)="remover(f)">Excluir</button>
+        <button type="button" class="btn" (click)="form.set(null)">Cancelar</button>
+        <button type="submit" class="btn primario" title="Ctrl+Enter">Salvar</button>
       </div>
     </form>
   </div>

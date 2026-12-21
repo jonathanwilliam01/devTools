@@ -7,6 +7,7 @@ import { Cofre } from '../cofre';
 import { Bloco, Card, Nota, Receita, Tarefa, chaveNome } from '../models';
 import { preencher } from '../ferramentas/lib/estado';
 import { FERRAMENTAS, Ferramenta } from '../ferramentas/catalogo';
+import { comMarcas } from '../notas/checklist';
 import { Preencher, copiarOuPreencher } from '../notas/preencher';
 
 interface Item {
@@ -204,6 +205,7 @@ export class Paleta {
   previa(b: Bloco) {
     if (b.secreto) return '••••••••';
     if (b.tabela) return b.conteudo.split('\n')[0].replace(/\t/g, ' │ ');
+    if (b.checklist) return comMarcas(b.conteudo.split('\n')[0]);
     return b.label ? b.conteudo.trim().split('\n')[0] : b.conteudo.trim().split('\n').slice(1, 2).join('');
   }
 
@@ -258,7 +260,7 @@ export class Paleta {
     const { executar } = await import('../ferramentas/lib/receitas');
     const res = executar(texto, r.passos);
     if (res.erro) {
-      this.ui.avisar(res.erro);
+      this.ui.avisar(res.erro, 'erro');
       return this.abrirReceita(r, texto);
     }
     await this.ui.copiar(res.saida, `${r.nome}: resultado copiado`);

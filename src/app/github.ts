@@ -57,7 +57,7 @@ export class Github {
         campos: [...(await this.camposProjeto(n)), ...doCorpo],
       };
     }
-    this.ui.avisar(this.erro(r, `Issue #${n} não encontrada`));
+    this.ui.avisar(this.erro(r, `Issue #${n} não encontrada`), 'erro');
     return null;
   }
 

@@ -1,5 +1,6 @@
 import { Bloco, Nota } from '../models';
 import { idbGet, idbSet } from '../persist';
+import { lerChecklist } from './checklist';
 import { lerTsv } from './tabela';
 
 // versões anteriores de cada nota ficam no IndexedDB (fora do localStorage, cookies e backup)
@@ -29,7 +30,7 @@ export function resumoMudanca(v: Nota, atual: Nota) {
   if (v.titulo !== atual.titulo) r.push('título');
   const ids = new Set(atual.blocos.map((b) => b.id));
   const antes = new Map(v.blocos.map((b) => [b.id, b]));
-  const nome = (b: Bloco, i: number) => b.label || (b.tabela ? 'tabela' : `bloco ${i + 1}`);
+  const nome = (b: Bloco, i: number) => b.label || (b.tabela ? 'tabela' : b.checklist ? 'checklist' : `bloco ${i + 1}`);
   atual.blocos.forEach((b, i) => {
     const a = antes.get(b.id);
     if (!a) r.push(`+${nome(b, i)}`);
@@ -56,6 +57,7 @@ export function notaMarkdown(n: Nota, ler: Ler) {
       const g = lerTsv(txt).map((l) => l.map((c) => c.replace(/\|/g, '\\|')));
       out.push(`| ${g[0].join(' | ')} |`, `|${g[0].map(() => ' --- ').join('|')}|`, ...g.slice(1).map((l) => `| ${l.join(' | ')} |`));
     } else if (b.sql) out.push('```sql', txt, '```');
+    else if (b.checklist) out.push(...lerChecklist(txt).map((i, k) => `${k + 1}. [${i.ok ? 'x' : ' '}] ${i.t}`));
     else out.push(txt);
   }
   return out.join('\n') + '\n';
@@ -70,9 +72,11 @@ export function notaHtml(n: Nota, ler: Ler, md: (s: string) => string) {
       if (txt === null) return '';
       const corpo = b.tabela
         ? `<table>${lerTsv(txt).map((l, i) => `<tr>${l.map((c) => `<${i ? 'td' : 'th'}>${esc(c)}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table>`
-        : b.sql
-          ? `<pre>${esc(txt)}</pre>`
-          : `<div class="md">${md(txt)}</div>`;
+        : b.checklist
+          ? `<ul style="list-style:none;padding:0">${lerChecklist(txt).map((i) => `<li>${i.ok ? '☑' : '☐'} ${esc(i.t)}</li>`).join('')}</ul>`
+          : b.sql
+            ? `<pre>${esc(txt)}</pre>`
+            : `<div class="md">${md(txt)}</div>`;
       return `${b.label ? `<h2>${esc(b.label)}</h2>` : ''}${corpo}`;
     })
     .join('');
