@@ -292,7 +292,7 @@ export class Store {
     this.notas.update((l) => upsert(l, n));
     if (nova && !restaurando) {
       const b = n.blocos[0];
-      this.registro.avisar('criado', b?.checklist ? `Checklist "${n.titulo}" criado` : b?.sql ? `SQL "${n.titulo}" criado` : b?.tabela ? `Tabela "${n.titulo}" criada` : `Nota "${n.titulo}" criada`, '/notas');
+      this.registro.avisar('criado', b?.checklist ? `Checklist "${n.titulo}" criado` : b?.sql ? `SQL "${n.titulo}" criado` : b?.linhas ? `Nota rápida "${n.titulo}" criada` : b?.tabela ? `Tabela "${n.titulo}" criada` : `Nota "${n.titulo}" criada`, '/notas');
     }
   }
 

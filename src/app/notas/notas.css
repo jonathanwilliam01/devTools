@@ -1077,3 +1077,60 @@ input.rapida {
 .ck-item[data-alvo='baixo'] {
   box-shadow: 0 2px 0 var(--acento);
 }
+
+.linhas-rapidas {
+  display: grid;
+  gap: 4px;
+}
+.linha-rapida {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.linha-rapida:hover {
+  border-color: var(--acento);
+  background: var(--acento-bg);
+}
+.linha-rapida .copiar {
+  flex: none;
+  color: var(--texto-2);
+}
+
+.raio {
+  width: 1em;
+  height: 1em;
+  fill: currentColor;
+  vertical-align: -0.125em;
+}
+
+.linha-label {
+  flex: none;
+  max-width: 35%;
+}
+.linha-texto {
+  flex: 1;
+  min-width: 0;
+}
+.linha-edit {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.linha-edit .le-label {
+  flex: 1;
+  min-width: 0;
+}
+.linha-edit .le-texto {
+  flex: 3;
+  min-width: 0;
+}

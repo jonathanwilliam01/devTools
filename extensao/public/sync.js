@@ -7,7 +7,7 @@ if (document.querySelector('meta[name="devtools-app"]')) {
         id: n.id,
         titulo: n.titulo,
         tags: n.tags || [],
-        blocos: (n.blocos || []).filter((b) => !b.secreto && b.conteudo && b.conteudo.trim()).map((b) => ({ label: b.label, conteudo: b.conteudo })),
+        blocos: (n.blocos || []).filter((b) => !b.secreto && b.conteudo && b.conteudo.trim()).map((b) => ({ label: b.label, conteudo: b.conteudo, linhas: !!b.linhas })),
       }));
       chrome.storage.local.set({ notas });
     } catch {}

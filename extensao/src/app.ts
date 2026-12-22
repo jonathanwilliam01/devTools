@@ -11,7 +11,10 @@ import { Fake } from '../../src/app/ferramentas/tools/fake';
 import { Diff } from '../../src/app/ferramentas/tools/diff';
 import { Validador } from '../../src/app/ferramentas/tools/validador';
 
+const RAPIDAS = 'rapidas';
+
 export const ABAS = [
+  { id: RAPIDAS, nome: 'Notas rápidas' },
   { id: 'gerador', nome: 'Gerador' },
   { id: 'validador', nome: 'Validador' },
   { id: 'fake', nome: 'Dados fake' },
@@ -25,9 +28,8 @@ interface NotaExt {
   id: string;
   titulo: string;
   tags?: string[];
-  blocos: { label: string; conteudo: string }[];
+  blocos: { label: string; conteudo: string; linhas?: boolean }[];
 }
-const CHAVE = 'devtools:ext:aba';
 const CHAVE_FAV = 'devtools:ext:favoritas';
 const CHAVE_TEMA = 'devtools:ext:tema';
 const TEMAS = ['auto', 'claro', 'escuro'] as const;
@@ -57,10 +59,17 @@ export function aplicarTema() {
       </div>
       <div class="ext-chips">
         @for (a of visiveis(); track a.id) {
-          <span class="ext-chip" [class.on]="aba() === a.id">
-            <button class="ext-nome" [title]="'Alt+' + (indice(a.id) + 1)" (click)="abrir(a.id)">{{ a.nome }}</button>
-            <button class="ext-estrela" [class.fav]="favoritas().includes(a.id)" (click)="favoritar(a.id)"
-              [title]="favoritas().includes(a.id) ? 'Remover dos favoritos' : 'Favoritar'">{{ favoritas().includes(a.id) ? '★' : '☆' }}</button>
+          <span class="ext-chip" [class.on]="aba() === a.id" [class.rapidas]="a.id === 'rapidas'">
+            <button class="ext-nome" [title]="'Alt+' + (indice(a.id) + 1)" (click)="abrir(a.id)">
+              @if (a.id === 'rapidas') {
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></svg>
+              }
+              {{ a.nome }}
+            </button>
+            @if (a.id !== 'rapidas') {
+              <button class="ext-estrela" [class.fav]="favoritas().includes(a.id)" (click)="favoritar(a.id)"
+                [title]="favoritas().includes(a.id) ? 'Remover dos favoritos' : 'Favoritar'">{{ favoritas().includes(a.id) ? '★' : '☆' }}</button>
+            }
           </span>
         } @empty {
           @if (!notasAchadas().length) {
@@ -102,6 +111,22 @@ export function aplicarTema() {
       }
       <section class="ferr-corpo" [hidden]="notaAberta()">
         @switch (aba()) {
+          @case ('rapidas') {
+            @for (g of rapidas(); track g.id) {
+              <div class="ext-rapidas">
+                @for (l of g.linhas; track $index) {
+                  <button class="ext-linha" title="Copiar" (click)="copiarNota(l.texto)">
+                    @if (l.label) {
+                      <b>{{ l.label }}</b>
+                    }
+                    <span>{{ l.texto }}</span><span class="ext-sel">⧉</span>
+                  </button>
+                }
+              </div>
+            } @empty {
+              <p class="ext-vazio">{{ busca() ? 'Nada encontrado.' : 'Crie no devTools: Notas → Nova nota → Nota rápida.' }}</p>
+            }
+          }
           @case ('gerador') { <ft-gerador /> }
           @case ('validador') { <ft-validador /> }
           @case ('fake') { <ft-fake /> }
@@ -135,10 +160,10 @@ export class App {
     if (t.length) return ABAS.filter((a) => t.every((x) => chaveNome(a.nome + ' ' + a.id).includes(x)));
     const fav = this.favoritas();
     if (!fav.length || this.verMais()) return ABAS;
-    return ABAS.filter((a) => fav.includes(a.id) || a.id === this.aba());
+    return ABAS.filter((a) => a.id === RAPIDAS || fav.includes(a.id) || a.id === this.aba());
   });
   protected readonly temMais = computed(() => !this.termos().length && this.favoritas().length > 0 && this.restantes() > 0);
-  protected readonly restantes = computed(() => ABAS.filter((a) => !this.favoritas().includes(a.id)).length);
+  protected readonly restantes = computed(() => ABAS.filter((a) => a.id !== RAPIDAS && !this.favoritas().includes(a.id)).length);
 
   private readonly notas = signal<NotaExt[]>([]);
   protected readonly notaAberta = signal<NotaExt | null>(null);
@@ -152,6 +177,20 @@ export class App {
       })
       .filter((r) => r.achou)
       .slice(0, 20);
+  });
+
+  protected readonly rapidas = computed(() => {
+    const t = this.termos();
+    return this.notas()
+      .map((n) => ({
+        id: n.id,
+        titulo: n.titulo,
+        linhas: n.blocos
+          .filter((b) => b.linhas)
+          .flatMap((b) => b.conteudo.split('\n').map((texto) => ({ label: b.label, texto })))
+          .filter((l) => l.texto.trim() && t.every((x) => chaveNome(`${l.label} ${l.texto}`).includes(x))),
+      }))
+      .filter((g) => g.linhas.length);
   });
 
   protected copiarNota(texto: string) {
@@ -196,13 +235,12 @@ export class App {
   }
 
   private inicial() {
-    const id = new URLSearchParams(location.search).get('aba') ?? localStorage.getItem(CHAVE);
-    return ABAS.some((a) => a.id === id) ? id! : ABAS[0].id;
+    const id = new URLSearchParams(location.search).get('aba');
+    return ABAS.some((a) => a.id === id) ? id! : RAPIDAS;
   }
 
   protected abrir(id: string) {
     this.aba.set(id);
-    localStorage.setItem(CHAVE, id);
     this.aoTrocar();
   }
 

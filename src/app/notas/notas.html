@@ -33,6 +33,7 @@
         <button (click)="nova('tabela')">▦ Tabela</button>
         <button (click)="nova('checklist')">☑ Checklist</button>
         <button (click)="nova('sql')">‹› SQL</button>
+        <button (click)="nova('rapida')"><svg class="raio" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></svg> Nota rápida</button>
       </div>
     }
   </span>
@@ -167,7 +168,7 @@
           }
         </div>
         <footer class="card-rodape">
-          <span class="tipos">@for (x of tipos(n); track x.i) {<span class="tipo" [title]="x.t">{{ x.i }}</span>}</span>
+          <span class="tipos">@for (x of tipos(n); track x.i) {<span class="tipo" [title]="x.t">@if (x.i === 'raio') {<svg class="raio" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></svg>} @else {{{ x.i }}}</span>}</span>
           <span class="lp-meta" [title]="dataHora(n.atualizado)">{{ quando(n.atualizado) }}</span>
         </footer>
       </article>
@@ -200,7 +201,7 @@
             }
             <ng-container *ngTemplateOutlet="tplDest; context: { $implicit: n.titulo || 'sem título' }" />
             @for (x of tipos(n); track x.i) {
-              <span class="tipo" [title]="x.t">{{ x.i }}</span>
+              <span class="tipo" [title]="x.t">@if (x.i === 'raio') {<svg class="raio" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 21h-1l1-7H7.5c-.58 0-.57-.32-.38-.66.19-.34.05-.08.07-.12C8.48 10.94 10.42 7.54 13 3h1l-1 7h3.5c.49 0 .56.33.47.51l-.07.15C12.96 17.55 11 21 11 21z"/></svg>} @else {{{ x.i }}}</span>
             }
           </span>
           <span class="lp-resumo">
@@ -259,7 +260,9 @@
       } @else {
         <button class="btn mini ghost" (click)="copiarTudo(n)" title="Copiar a nota inteira"><span class="ic">⧉</span><span class="tx"> Copiar tudo</span></button>
       }
-      <button class="btn mini ghost" (click)="duplicar(n)" title="Duplicar"><span class="ic">⎘</span><span class="tx"> Duplicar</span></button>
+      @if (!ehRapida(n)) {
+        <button class="btn mini ghost" (click)="duplicar(n)" title="Duplicar"><span class="ic">⎘</span><span class="tx"> Duplicar</span></button>
+      }
       <button class="btn mini ghost" (click)="editar(n)" title="Editar"><span class="ic">✎</span><span class="tx"> Editar</span></button>
       <span class="mais-nota">
         <button class="btn mini ghost" (click)="$event.stopPropagation(); menuNota.set(menuNota() === n.id ? null : n.id)" title="Versões e exportar">⋯</button>
@@ -294,7 +297,7 @@
 
     @for (b of n.blocos; track b.id) {
       <div class="bloco" [id]="'bl-' + b.id" [class.achou]="blocoAchou(b)">
-        @if (b.label) {
+        @if (b.label && !b.linhas) {
           <span class="label">{{ b.label }}</span>
         }
         @if (editandoBloco(b)) {
@@ -307,6 +310,18 @@
             (keydown.escape)="cancelarRapida($event)"
             (keydown.control.enter)="confirmarRapida(n, b, $any($event.target).value)"
           ></textarea>
+        } @else if (b.linhas && !b.secreto && b.conteudo) {
+          <div class="linhas-rapidas">
+            @for (l of linhasCopiaveis(b); track $index) {
+              <button type="button" class="linha-rapida" (click)="copiarCelula(l)" (dblclick)="editarRapido(n, b)" title="Clique copia · duplo clique edita o bloco">
+                @if (b.label) {
+                  <b class="linha-label">{{ b.label }}</b>
+                }
+                <span class="linha-texto"><ng-container *ngTemplateOutlet="tplDest; context: { $implicit: l }" /></span>
+                <span class="copiar">⧉</span>
+              </button>
+            }
+          </div>
         } @else if (b.checklist && !b.secreto) {
           <div class="checklist">
             @for (it of itens(b); track $index; let i = $index) {
@@ -417,11 +432,16 @@
 @if (form(); as f) {
   <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? salvar() : null">
     <form class="dialogo" [attr.data-cor]="f.cor" (click)="$event.stopPropagation()" (ngSubmit)="salvar()" (keydown.control.enter)="salvar()">
+      @let unica = ehRapida(f);
       <div class="form-topo">
         <div class="form-topo-linha">
-          <input class="titulo" name="titulo" [(ngModel)]="f.titulo" (ngModelChange)="semTitulo.set(false)" [class.erro]="semTitulo()" placeholder="Título (obrigatório)" required autofocus />
+          <input class="titulo" name="titulo" [(ngModel)]="f.titulo" (ngModelChange)="semTitulo.set(false)" [class.erro]="semTitulo()" placeholder="Título (obrigatório)" [readonly]="unica" required autofocus />
         </div>
-        <input class="tags-edit" name="tags" [ngModel]="tagsTxt()" (ngModelChange)="tagsTxt.set($event)" placeholder="Tags separadas por vírgula (ex.: Jucesp, SQL)" list="tags-notas" />
+        @if (unica) {
+          <p class="dica">Textos curtos que você copia toda hora (comandos, respostas prontas, links). Cada item tem um rótulo e um texto: um clique copia o texto. Aparecem aqui nas Notas e na primeira aba da extensão, "Notas rápidas".</p>
+        } @else {
+          <input class="tags-edit" name="tags" [ngModel]="tagsTxt()" (ngModelChange)="tagsTxt.set($event)" placeholder="Tags separadas por vírgula (ex.: Jucesp, SQL)" list="tags-notas" />
+        }
       </div>
       <datalist id="tags-notas">
         @for (t of todasTags(); track t) {
@@ -430,13 +450,22 @@
       </datalist>
 
       @for (b of f.blocos; track b.id; let i = $index) {
+        @if (unica) {
+          <div class="linha-edit">
+            <input class="le-label" [name]="'l' + b.id" [(ngModel)]="b.label" placeholder="Rótulo" />
+            <input class="le-texto" [name]="'c' + b.id" [(ngModel)]="b.conteudo" placeholder="Texto copiável" />
+            <button type="button" class="btn mini ghost" (click)="moverBloco(f, i, -1)" title="Subir">↑</button>
+            <button type="button" class="btn mini ghost" (click)="moverBloco(f, i, 1)" title="Descer">↓</button>
+            <button type="button" class="btn mini ghost perigo" (click)="f.blocos.splice(i, 1)" title="Remover">✕</button>
+          </div>
+        } @else {
         <div class="bloco-edit">
           <div class="linha">
             <input [name]="'l' + b.id" [(ngModel)]="b.label" placeholder="Rótulo (opcional)" />
             <label class="chk" [title]="cofre.ativo() ? 'Cifrado com a senha mestra' : 'Oculta na tela; defina a senha mestra (🔒) para cifrar'">
               <input type="checkbox" [name]="'s' + b.id" [(ngModel)]="b.secreto" /> secreto
             </label>
-            @if (!b.tabela && !b.checklist) {
+            @if (!b.tabela && !b.checklist && !b.linhas) {
               <label class="chk" title="Destaque de sintaxe SQL">
                 <input type="checkbox" [name]="'q' + b.id" [(ngModel)]="b.sql" /> SQL
               </label>
@@ -522,18 +551,26 @@
             <textarea [name]="'c' + b.id" [(ngModel)]="b.conteudo" [rows]="b.sql ? 8 : 3" [class.mono]="b.sql" [placeholder]="'Conteúdo copiável (aceita ' + EXEMPLO + ')'"></textarea>
           }
         </div>
-      }
-      <div class="add-blocos">
-        <button type="button" class="btn" (click)="addBloco(f)">+ Bloco</button>
-        <button type="button" class="btn" (click)="addTabela(f)">+ Tabela</button>
-        <button type="button" class="btn" (click)="addChecklist(f)">+ Checklist</button>
-      </div>
-
-      <div class="cores">
-        @for (c of CORES; track c) {
-          <button type="button" class="cor" [attr.data-cor]="c" [class.on]="f.cor === c" (click)="f.cor = c" [title]="c || 'padrão'"></button>
         }
-      </div>
+      }
+      @if (unica) {
+        <div class="add-blocos">
+          <button type="button" class="btn" (click)="addLinhaRapida(f)">+ Nota</button>
+        </div>
+      }
+      @if (!unica) {
+        <div class="add-blocos">
+          <button type="button" class="btn" (click)="addBloco(f)">+ Bloco</button>
+          <button type="button" class="btn" (click)="addTabela(f)">+ Tabela</button>
+          <button type="button" class="btn" (click)="addChecklist(f)">+ Checklist</button>
+        </div>
+
+        <div class="cores">
+          @for (c of CORES; track c) {
+            <button type="button" class="cor" [attr.data-cor]="c" [class.on]="f.cor === c" (click)="f.cor = c" [title]="c || 'padrão'"></button>
+          }
+        </div>
+      }
 
       <div class="rodape form-rodape">
         <button type="button" class="btn perigo ghost" style="margin-right: auto" (click)="remover(f)">Excluir</button>

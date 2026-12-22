@@ -15,8 +15,6 @@ Object.assign(opcoesOcr, {
   workerBlobURL: false,
 });
 
-const CHAVE_ABA = 'devtools:ext:aba';
-
 // texto vindo do menu de contexto, da seleção da página ou da área de transferência
 async function selecao() {
   try {
@@ -64,7 +62,6 @@ async function entradaDeTexto() {
     const d = destino(texto);
     if (!d) return;
     encaminhar(d.id, d.campos);
-    localStorage.setItem(CHAVE_ABA, d.id);
   }
 }
 
@@ -79,7 +76,6 @@ async function imagemDoMenu() {
     const { imagem, erro } = await sessao.get(['imagem', 'erro']);
     if (!imagem) return '';
     await sessao.remove(['imagem', 'erro']);
-    if (!location.search.includes('aba=')) localStorage.setItem('devtools:ext:aba', 'ocr');
     if (erro) return `Falha ao baixar a imagem (${erro})`;
     try {
       imagemPendente.set(await (await fetch(imagem)).blob());

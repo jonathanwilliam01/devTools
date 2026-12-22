@@ -38,6 +38,8 @@ function lerCoresTag(): Record<string, string> {
   }
 }
 
+const TITULO_RAPIDA = 'Notas rápidas';
+
 @Component({
   selector: 'app-notas',
   imports: [FormsModule, NgTemplateOutlet, Preencher, Vistas],
@@ -249,6 +251,7 @@ export class Notas {
 
   protected tipos(n: Nota) {
     const r: { i: string; t: string }[] = [];
+    if (n.blocos.some((b) => b.linhas)) r.push({ i: 'raio', t: 'Nota rápida' });
     if (n.blocos.some((b) => b.tabela)) r.push({ i: '▦', t: 'Tem tabela' });
     if (n.blocos.some((b) => b.checklist)) r.push({ i: '☑', t: 'Tem checklist' });
     if (n.blocos.some((b) => b.sql)) r.push({ i: 'SQL', t: 'Tem SQL' });
@@ -362,9 +365,11 @@ export class Notas {
     });
   }
 
-  nova(tipo: 'texto' | 'tabela' | 'checklist' | 'sql' = 'texto') {
+  nova(tipo: 'texto' | 'tabela' | 'checklist' | 'sql' | 'rapida' = 'texto') {
     this.grades.clear();
     this.listas.clear();
+    const unica = tipo === 'rapida' && this.store.notas().find((n) => this.ehRapida(n));
+    if (unica) return this.editar(unica);
     this.semTitulo.set(false);
     this.tagsTxt.set(this.tag() ?? '');
     const f: Nota = { id: novoId(), titulo: '', blocos: [], fixada: false, cor: '', atualizado: '' };
@@ -373,13 +378,23 @@ export class Notas {
     else {
       this.addBloco(f);
       if (tipo === 'sql') f.blocos[0].sql = true;
+      if (tipo === 'rapida') {
+        f.titulo = TITULO_RAPIDA;
+        f.blocos[0].linhas = true;
+      }
     }
     this.form.set(f);
+  }
+
+  protected ehRapida(n: Nota) {
+    return n.blocos.some((b) => b.linhas);
   }
 
   editar(n: Nota) {
     if (this.cofre.bloqueado() && n.blocos.some((b) => b.secreto)) return this.pedirCofre();
     const f = this.cofre.abrirNota(n);
+    // nota rápida: um bloco por linha, cada um com seu rótulo
+    f.blocos = f.blocos.flatMap((b) => (b.linhas && b.conteudo.includes('\n') ? this.linhasCopiaveis(b).map((conteudo, i) => ({ ...b, id: i ? novoId() : b.id, label: i ? '' : b.label, conteudo })) : [b]));
     this.grades.clear();
     this.listas.clear();
     f.blocos.filter((b) => b.tabela).forEach((b) => this.grades.set(b.id, lerTsv(b.conteudo)));
@@ -411,6 +426,7 @@ export class Notas {
   }
 
   restaurar(r: Removida) {
+    if (this.ehRapida(r.nota) && this.store.notas().some((n) => this.ehRapida(n))) return this.ui.avisar('Já existe uma nota rápida');
     this.store.restaurarNota(r.nota.id);
     this.ui.avisar('Nota restaurada');
   }
@@ -430,6 +446,7 @@ export class Notas {
     const blocos = f.blocos
       .map((b) => (b.tabela ? { ...b, conteudo: paraTsv(this.grades.get(b.id) ?? []) } : b.checklist ? { ...b, conteudo: paraChecklist(this.listas.get(b.id) ?? []) } : b))
       .filter((b) => b.label.trim() || b.conteudo.trim());
+    if (this.ehRapida(f) && !blocos.length) blocos.push(f.blocos[0] ?? { ...bloco(), linhas: true });
     if (!f.titulo.trim()) {
       if (!blocos.length) return this.form.set(null);
       this.semTitulo.set(true);
@@ -439,7 +456,9 @@ export class Notas {
     this.form.set(null);
     this.selId.set(f.id);
     const tags = [...new Set(this.tagsTxt().split(',').map((t) => t.trim()).filter(Boolean))];
-    this.store.salvarNota(await this.cofre.selar({ ...f, blocos, tags, atualizado: new Date().toISOString() }));
+    const nota = { ...f, blocos, tags, atualizado: new Date().toISOString() };
+    const final = this.ehRapida(f) ? { ...nota, titulo: TITULO_RAPIDA, tags: [], cor: '', blocos: blocos.map((b) => ({ ...b, secreto: false })) } : nota;
+    this.store.salvarNota(await this.cofre.selar(final));
   }
 
   remover(n: Nota) {
@@ -592,6 +611,10 @@ export class Notas {
     if (k >= 0 && k < g.length * g[0].length) this.editarRapido(n, b, Math.floor(k / g[0].length), k % g[0].length);
   }
 
+  linhasCopiaveis(b: Bloco) {
+    return b.conteudo.split('\n').filter((l) => l.trim());
+  }
+
   copiarCelula(txt: string) {
     if (txt) this.copiarComVars(txt);
   }
@@ -609,6 +632,12 @@ export class Notas {
 
   addBloco(f: Nota) {
     f.blocos.push(bloco());
+  }
+
+  addLinhaRapida(f: Nota) {
+    const b = { ...bloco(), linhas: true };
+    f.blocos.push(b);
+    setTimeout(() => document.querySelector<HTMLInputElement>(`[name="l${b.id}"]`)?.focus());
   }
 
   addChecklist(f: Nota) {

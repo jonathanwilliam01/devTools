@@ -213,3 +213,55 @@ body:not(.ext-aba) .ext {
   outline: 2px solid var(--acento);
   outline-offset: 2px;
 }
+
+.ext-rapidas {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+.ext-linha {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+  color: var(--texto);
+}
+.ext-linha:hover,
+.ext-linha:focus-visible {
+  border-color: var(--acento);
+  background: var(--acento-bg);
+}
+.ext-linha span:not(.ext-sel) {
+  flex: 1;
+  min-width: 0;
+}
+.ext-chip.rapidas {
+  border-color: var(--acento);
+  background: var(--acento-bg);
+}
+.ext-chip.rapidas .ext-nome {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px 4px 10px;
+  color: var(--acento);
+}
+.ext-chip.rapidas.on {
+  background: var(--acento);
+}
+.ext-chip.rapidas.on .ext-nome {
+  color: #fff;
+}
+.ext-chip svg {
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}

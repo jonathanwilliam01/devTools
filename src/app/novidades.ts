@@ -9,6 +9,14 @@ export interface Versao {
 
 export const NOVIDADES: Versao[] = [
   {
+    versao: '1.0.45',
+    data: '2026-12-22',
+    itens: [
+      { tipo: 'novidade', texto: 'Notas: tipo "Nota rápida" no menu "Nova nota"; nota única, onde cada item tem rótulo e é copiado com um clique.' },
+      { tipo: 'novidade', texto: 'Extensão: primeira aba "Notas rápidas" reúne as notas rápidas para copiar, em destaque, e abre primeiro.' },
+    ],
+  },
+  {
     versao: '1.0.44',
     data: '2026-12-21',
     itens: [

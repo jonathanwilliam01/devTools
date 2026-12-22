@@ -26,6 +26,7 @@ export interface Bloco {
   tabela?: boolean; // conteudo em TSV
   checklist?: boolean; // conteudo com uma linha "- [x] item" por item
   sql?: boolean; // destaque de sintaxe e botão formatar
+  linhas?: boolean; // nota rápida: cada linha é copiável
 }
 
 export interface Nota {
