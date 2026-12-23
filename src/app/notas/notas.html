@@ -425,7 +425,7 @@
 </ng-template>
 
 @if (aberta(); as n) {
-  <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? abertaId.set(null) : null">
+  <div class="overlay" animate.leave="fechando" (mousedown)="$event.target === $event.currentTarget ? abertaId.set(null) : null">
     <div class="dialogo modal-nota" (click)="$event.stopPropagation()">
       <ng-container *ngTemplateOutlet="tplNota; context: { $implicit: n, modal: true }" />
     </div>
@@ -433,7 +433,7 @@
 }
 
 @if (form(); as f) {
-  <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? salvar() : null">
+  <div class="overlay" animate.leave="fechando" (mousedown)="$event.target === $event.currentTarget ? salvar() : null">
     <form class="dialogo" [attr.data-cor]="f.cor" (click)="$event.stopPropagation()" (ngSubmit)="salvar()" (keydown.control.enter)="salvar()">
       @let unica = ehRapida(f);
       <div class="form-topo">
@@ -585,7 +585,7 @@
 }
 
 @if (verLixeira()) {
-  <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? verLixeira.set(false) : null">
+  <div class="overlay" animate.leave="fechando" (mousedown)="$event.target === $event.currentTarget ? verLixeira.set(false) : null">
     <div class="dialogo lixeira" (click)="$event.stopPropagation()">
       <h2>Lixeira</h2>
       <p class="dica">Notas removidas somem de vez depois de {{ DIAS_LIXEIRA }} dias.</p>
@@ -612,7 +612,7 @@
 }
 
 @if (versoesDe(); as n) {
-  <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? versoesDe.set(null) : null">
+  <div class="overlay" animate.leave="fechando" (mousedown)="$event.target === $event.currentTarget ? versoesDe.set(null) : null">
     <div class="dialogo versoes" (click)="$event.stopPropagation()">
       <h2>Versões de "{{ n.titulo }}"</h2>
       <p class="dica">Cada alteração guarda a versão anterior neste navegador (últimas 30). Ctrl+Z fora de campo desfaz a última.</p>
@@ -650,7 +650,7 @@
 }
 
 @if (preencher(); as p) {
-  <app-preencher [texto]="p" (fechar)="preencher.set(null)" />
+  <app-preencher animate.leave="fechando" [texto]="p" (fechar)="preencher.set(null)" />
 }
 
 @if (menuCorTag(); as m) {
@@ -666,7 +666,7 @@
 }
 
 @if (verUnificar()) {
-  <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? verUnificar.set(false) : null">
+  <div class="overlay" animate.leave="fechando" (mousedown)="$event.target === $event.currentTarget ? verUnificar.set(false) : null">
     <div class="dialogo unificar" (click)="$event.stopPropagation()">
       <h2>Unificar tags</h2>
       <p class="dica">Tags com nome parecido. Escolha a que fica e unifique: as notas passam a usar só ela.</p>

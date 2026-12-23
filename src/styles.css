@@ -606,6 +606,36 @@ label.campo {
   }
 }
 
+/* fechamento: overlay direto ou dentro de um componente */
+.fechando {
+  animation: espera 0.15s;
+  pointer-events: none;
+}
+.overlay.fechando,
+.fechando .overlay {
+  animation: fundo-sai 0.15s ease-in forwards;
+}
+.overlay.fechando > .dialogo,
+.fechando .overlay > .dialogo {
+  animation: modal-sai 0.15s ease-in forwards;
+}
+@keyframes espera {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes fundo-sai {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes modal-sai {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -664,5 +694,11 @@ div.vazio::before,
   .overlay,
   .dialogo {
     animation: none;
+  }
+  .fechando,
+  .fechando .overlay,
+  .overlay.fechando,
+  .fechando .dialogo {
+    animation: none !important;
   }
 }

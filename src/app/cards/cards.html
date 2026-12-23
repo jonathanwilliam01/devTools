@@ -278,7 +278,7 @@
 }
 
 @if (form(); as f) {
-  <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? form.set(null) : null">
+  <div class="overlay" animate.leave="fechando" (mousedown)="$event.target === $event.currentTarget ? form.set(null) : null">
     <form class="dialogo" (click)="$event.stopPropagation()" (ngSubmit)="salvar()" (keydown.control.enter)="salvar()">
       <h2>{{ f.numero ? 'Card #' + f.numero : 'Novo card' }}</h2>
       <div class="grade">
@@ -340,7 +340,7 @@
 }
 
 @if (painelSistemas()) {
-  <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? painelSistemas.set(false) : null">
+  <div class="overlay" animate.leave="fechando" (mousedown)="$event.target === $event.currentTarget ? painelSistemas.set(false) : null">
     <div class="dialogo sistemas" (click)="$event.stopPropagation()">
       <h2>Sistemas</h2>
       <p class="dica">
@@ -403,7 +403,7 @@
 }
 
 @if (painelResumo()) {
-  <div class="overlay" (mousedown)="$event.target === $event.currentTarget ? painelResumo.set(false) : null">
+  <div class="overlay" animate.leave="fechando" (mousedown)="$event.target === $event.currentTarget ? painelResumo.set(false) : null">
     <div class="dialogo resumo-daily" (click)="$event.stopPropagation()">
       <h2>Resumo de concluídos</h2>
       <div class="linha-resumo">
@@ -453,7 +453,7 @@
 }
 
 @if (painelApontamento()) {
-  <app-apontamento [inicial]="mesApontamento()" (fechar)="painelApontamento.set(false)" />
+  <app-apontamento animate.leave="fechando" [inicial]="mesApontamento()" (fechar)="painelApontamento.set(false)" />
 }
 
 <datalist id="dl-times">@for (s of times(); track s) {<option [value]="s"></option>}</datalist>

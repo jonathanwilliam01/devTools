@@ -14,10 +14,11 @@ export const NOVIDADES: Versao[] = [
     itens: [
       { tipo: 'melhoria', texto: 'Janelas abertas sobre a tela (nota, tarefa, card e demais modais) desfocam o fundo.' },
       { tipo: 'melhoria', texto: 'O título das janelas abertas (nota, tarefa, card e demais) tem um degradê na cor principal do tema.' },
-      { tipo: 'melhoria', texto: 'Janelas abrem com animação e sombra; barras de rolagem finas; transição suave ao passar o mouse; contorno visível na navegação por teclado.' },
+      { tipo: 'melhoria', texto: 'Janelas abrem e fecham com animação, com sombra; barras de rolagem finas; transição suave ao passar o mouse; contorno visível na navegação por teclado.' },
       { tipo: 'melhoria', texto: 'Notas: faixa lateral na cor da primeira tag.' },
       { tipo: 'melhoria', texto: 'Telas vazias ganharam ícone e botão de criar.' },
       { tipo: 'melhoria', texto: 'Tamanhos de fonte e cantos arredondados padronizados.' },
+      { tipo: 'correcao', texto: 'Notas: tags não somem mais sobre notas coloridas.' },
     ],
   },
   {

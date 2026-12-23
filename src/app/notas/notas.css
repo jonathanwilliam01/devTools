@@ -818,14 +818,14 @@ input.rapida {
 }
 
 .chip[style*='--tc'] {
-  color: var(--tc);
-  border-color: color-mix(in srgb, var(--tc) 50%, transparent);
+  color: color-mix(in srgb, var(--tc) 55%, var(--texto));
+  border-color: var(--tc);
+  background: var(--bg-elev);
 }
 .chip[style*='--tc'].on,
 .chip[style*='--tc']:hover {
   border-color: var(--tc);
-  background: color-mix(in srgb, var(--tc) 16%, transparent);
-  color: var(--tc);
+  background: color-mix(in srgb, var(--tc) 22%, var(--bg-elev));
 }
 
 .tipo {
