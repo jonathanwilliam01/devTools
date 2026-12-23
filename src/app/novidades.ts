@@ -13,6 +13,7 @@ export const NOVIDADES: Versao[] = [
     data: '2026-12-23',
     itens: [
       { tipo: 'melhoria', texto: 'Janelas abertas sobre a tela (nota, tarefa, card e demais modais) desfocam o fundo.' },
+      { tipo: 'correcao', texto: 'Com uma janela aberta, o fundo fica parado: só a janela rola.' },
       { tipo: 'melhoria', texto: 'O título das janelas abertas (nota, tarefa, card e demais) tem um degradê na cor principal do tema.' },
       { tipo: 'melhoria', texto: 'Janelas abrem e fecham com animação, com sombra; barras de rolagem finas; transição suave ao passar o mouse; contorno visível na navegação por teclado.' },
       { tipo: 'melhoria', texto: 'Notas: faixa lateral na cor da primeira tag.' },
