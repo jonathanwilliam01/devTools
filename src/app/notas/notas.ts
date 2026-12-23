@@ -393,7 +393,10 @@ export class Notas {
   }
 
   editar(n: Nota) {
-    if (this.cofre.bloqueado() && n.blocos.some((b) => b.secreto)) return this.pedirCofre();
+    if (this.cofre.bloqueado() && n.blocos.some((b) => b.secreto)) {
+      // relê do store: desbloquear pode cifrar blocos pendentes
+      return this.pedirCofre(() => this.editar(this.store.notas().find((x) => x.id === n.id) ?? n));
+    }
     const f = this.cofre.abrirNota(n);
     // nota rápida: um bloco por linha, cada um com seu rótulo
     f.blocos = f.blocos.flatMap((b) => (b.linhas && b.conteudo.includes('\n') ? this.linhasCopiaveis(b).map((conteudo, i) => ({ ...b, id: i ? novoId() : b.id, label: i ? '' : b.label, conteudo })) : [b]));
@@ -637,7 +640,8 @@ export class Notas {
     return this.cofre.ler(b) ?? '🔒 bloqueado';
   }
 
-  private pedirCofre() {
+  private pedirCofre(aoAbrir?: () => void) {
+    this.cofre.aoAbrir = aoAbrir;
     this.ui.avisar('Desbloqueie o cofre');
     this.ui.painel.set('cofre');
   }

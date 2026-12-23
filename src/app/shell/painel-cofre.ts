@@ -1,4 +1,4 @@
-import { Component, inject, output, signal } from '@angular/core';
+import { Component, OnDestroy, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Cofre } from '../cofre';
 import { Ui } from '../ui';
@@ -60,7 +60,7 @@ import { Ui } from '../ui';
     }
   `,
 })
-export class PainelCofre {
+export class PainelCofre implements OnDestroy {
   protected readonly cofre = inject(Cofre);
   private readonly ui = inject(Ui);
   readonly fechar = output();
@@ -77,6 +77,7 @@ export class PainelCofre {
       if (this.cofre.bloqueado() && !this.trocando()) {
         if (!(await this.cofre.desbloquear(this.senha))) return this.erro.set('Senha incorreta');
         this.ui.avisar('Cofre aberto');
+        this.cofre.aoAbrir?.();
       } else {
         if (this.senha.length < 6) return this.erro.set('Mínimo de 6 caracteres');
         if (this.senha !== this.confirma) return this.erro.set('As senhas não conferem');
@@ -88,6 +89,10 @@ export class PainelCofre {
     } finally {
       this.ocupado.set(false);
     }
+  }
+
+  ngOnDestroy() {
+    this.cofre.aoAbrir = undefined;
   }
 
   async remover() {

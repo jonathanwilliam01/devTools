@@ -18,6 +18,8 @@ export class Cofre {
   readonly bloqueado = computed(() => this.ativo() && !this.chave());
 
   private timer?: ReturnType<typeof setTimeout>;
+  // ação que pediu a senha, retomada ao desbloquear
+  aoAbrir?: () => void;
 
   async criar(senha: string) {
     const salt = crypto.getRandomValues(new Uint8Array(16));

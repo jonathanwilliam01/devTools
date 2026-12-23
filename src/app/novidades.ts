@@ -12,6 +12,8 @@ export const NOVIDADES: Versao[] = [
     versao: '1.0.46',
     data: '2026-12-23',
     itens: [
+      { tipo: 'melhoria', texto: 'Notas com bloco secreto: depois de digitar a senha no Editar, a nota já abre em edição.' },
+      { tipo: 'melhoria', texto: 'Notas com cor: o degradê do título e a barra dos blocos usam a cor da própria nota.' },
       { tipo: 'melhoria', texto: 'Janelas abertas sobre a tela (nota, tarefa, card e demais modais) desfocam o fundo.' },
       { tipo: 'correcao', texto: 'Com uma janela aberta, o fundo fica parado: só a janela rola.' },
       { tipo: 'melhoria', texto: 'O título das janelas abertas (nota, tarefa, card e demais) tem um degradê na cor principal do tema.' },
