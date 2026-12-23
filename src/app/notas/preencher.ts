@@ -46,7 +46,7 @@ export function copiarOuPreencher(ui: Ui, texto: string) {
       border-radius: 8px;
       background: var(--bg-2);
       font-family: var(--mono);
-      font-size: 12.5px;
+      font-size: 12px;
       white-space: pre-wrap;
       word-break: break-all;
       max-height: 200px;
@@ -55,7 +55,7 @@ export function copiarOuPreencher(ui: Ui, texto: string) {
     mark {
       background: var(--acento-bg);
       color: var(--acento);
-      border-radius: 3px;
+      border-radius: 4px;
       padding: 0 2px;
     }
   `,

@@ -81,7 +81,7 @@ type Linha = { receita?: Receita; ferramenta?: Ferramenta; tarefa?: Tarefa; card
       gap: 8px;
     }
     .busca {
-      font-size: 15px;
+      font-size: 14px;
     }
     ul {
       list-style: none;
@@ -114,7 +114,7 @@ type Linha = { receita?: Receita; ferramenta?: Ferramenta; tarefa?: Tarefa; card
     .previa {
       grid-column: 1 / -1;
       font-family: var(--mono);
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--texto-2);
       overflow: hidden;
       text-overflow: ellipsis;

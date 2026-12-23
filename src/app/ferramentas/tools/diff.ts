@@ -118,7 +118,7 @@ import { diffJson, diffLinhas } from '../lib/diff';
       display: inline-block;
       width: 12px;
       height: 12px;
-      border-radius: 3px;
+      border-radius: 4px;
     }
     .dl-cor.rem {
       background: color-mix(in srgb, var(--perigo) 45%, transparent);

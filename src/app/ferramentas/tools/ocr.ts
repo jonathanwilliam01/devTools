@@ -105,7 +105,7 @@ import { imagemPendente } from '../../compartilhado';
       background: var(--acento-bg);
       color: var(--acento);
       font-weight: 600;
-      border-radius: 3px;
+      border-radius: 4px;
     }
   `,
 })

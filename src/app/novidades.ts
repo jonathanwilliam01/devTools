@@ -9,6 +9,18 @@ export interface Versao {
 
 export const NOVIDADES: Versao[] = [
   {
+    versao: '1.0.46',
+    data: '2026-12-23',
+    itens: [
+      { tipo: 'melhoria', texto: 'Janelas abertas sobre a tela (nota, tarefa, card e demais modais) desfocam o fundo.' },
+      { tipo: 'melhoria', texto: 'O título das janelas abertas (nota, tarefa, card e demais) tem um degradê na cor principal do tema.' },
+      { tipo: 'melhoria', texto: 'Janelas abrem com animação e sombra; barras de rolagem finas; transição suave ao passar o mouse; contorno visível na navegação por teclado.' },
+      { tipo: 'melhoria', texto: 'Notas: faixa lateral na cor da primeira tag.' },
+      { tipo: 'melhoria', texto: 'Telas vazias ganharam ícone e botão de criar.' },
+      { tipo: 'melhoria', texto: 'Tamanhos de fonte e cantos arredondados padronizados.' },
+    ],
+  },
+  {
     versao: '1.0.45',
     data: '2026-12-22',
     itens: [

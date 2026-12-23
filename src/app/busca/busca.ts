@@ -187,7 +187,7 @@ const STATUS: Record<string, string> = { todo: 'A fazer', doing: 'Fazendo', bloc
     .previa {
       display: block;
       font-family: var(--mono);
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--texto-2);
       overflow: hidden;
       text-overflow: ellipsis;

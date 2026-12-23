@@ -272,7 +272,7 @@ kbd {
   padding: 1px 6px;
   border: 1px solid var(--borda);
   border-bottom-width: 2px;
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--bg-2);
 }
 .versao {

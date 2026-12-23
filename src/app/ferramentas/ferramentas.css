@@ -127,7 +127,7 @@
 .ferr-estrela {
   all: unset;
   cursor: pointer;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1;
   padding: 2px 4px;
   border-radius: 4px;
@@ -285,7 +285,7 @@
   align-content: start;
   background: var(--bg-elev);
   border: 1px solid var(--borda);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 16px;
 }
 .ferr .ft-titulo {
@@ -567,7 +567,7 @@
   background: var(--acento-bg);
   color: var(--acento);
   outline: 1px solid var(--acento);
-  border-radius: 2px;
+  border-radius: 4px;
 }
 
 @media (max-width: 800px) {

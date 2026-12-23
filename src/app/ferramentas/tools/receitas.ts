@@ -101,7 +101,7 @@ import { defPasso, executar, MODELOS, novoPasso, PASSOS } from '../lib/receitas'
   styles: `
     .rec-nome {
       font-weight: 600;
-      font-size: 15px;
+      font-size: 14px;
     }
     .rec-passos {
       list-style: none;

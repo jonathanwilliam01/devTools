@@ -123,6 +123,7 @@
         [class.arrasto]="arrastando() === n.id"
         [class.alvo]="sobre() === n.id && arrastando() !== n.id"
                 [attr.data-cor]="n.cor"
+                [style.--faixa]="n.tags?.length ? corTag(n.tags[0]) : null"
         [id]="'nota-' + n.id"
         [class.destaque]="destaque() === n.id"
         [class.marcada]="selecionando() && marcadas().has(n.id)"
@@ -187,6 +188,7 @@
         [class.arrasto]="arrastando() === n.id"
         [class.alvo]="sobre() === n.id && arrastando() !== n.id"
         [attr.data-cor]="n.cor"
+        [style.--faixa]="n.tags?.length ? corTag(n.tags[0]) : null"
           [class.on]="selecionada()?.id === n.id"
           (click)="escolher(n)"
           (dblclick)="editar(n)"
@@ -238,7 +240,8 @@
     (drop)="$event.preventDefault(); soltar(n.id)"
     [class.arrasto]="arrastando() === n.id"
     [class.alvo]="sobre() === n.id && arrastando() !== n.id"
-    [attr.data-cor]="n.cor" [id]="'nota-' + n.id" [class.destaque]="destaque() === n.id" [class.marcada]="selecionando() && marcadas().has(n.id)">
+    [attr.data-cor]="n.cor"
+    [style.--faixa]="n.tags?.length ? corTag(n.tags[0]) : null" [id]="'nota-' + n.id" [class.destaque]="destaque() === n.id" [class.marcada]="selecionando() && marcadas().has(n.id)">
     <div class="nota-topo">
     <header>
       @if (selecionando()) {

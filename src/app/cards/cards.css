@@ -19,7 +19,7 @@
   font-weight: 500;
 }
 .tile strong {
-  font-size: 30px;
+  font-size: 28px;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
@@ -126,7 +126,7 @@
   margin-bottom: 8px;
 }
 .grupo h2 {
-  font-size: 17px;
+  font-size: 18px;
   margin: 0 6px 0 0;
 }
 .grupo h2 small {
@@ -141,7 +141,7 @@
   overflow-x: clip;
   background: var(--bg-elev);
   border: 1px solid var(--borda);
-  border-radius: 10px;
+  border-radius: 12px;
 }
 table {
   width: 100%;
@@ -461,7 +461,7 @@ tbody tr.sep-semana:hover {
     padding: 10px 12px;
   }
   .tile strong {
-    font-size: 24px;
+    font-size: 22px;
   }
   .meses {
     padding: 8px 6px 4px;
@@ -469,7 +469,7 @@ tbody tr.sep-semana:hover {
   }
   .mes .nome,
   .mes .qtd {
-    font-size: 9px;
+    font-size: 10px;
   }
   .linha-barra {
     grid-template-columns: 96px 1fr 30px;
@@ -601,7 +601,7 @@ tbody tr.sep-semana:hover {
   gap: 6px;
   padding: 4px;
   border: 1px solid var(--borda);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--bg-elev);
 }
 .nav-mes .btn {
@@ -697,7 +697,7 @@ th.ord.on {
 }
 th.ord i {
   font-style: normal;
-  font-size: 9px;
+  font-size: 10px;
 }
 .sep-semana {
   cursor: pointer;
@@ -719,7 +719,7 @@ td.obs.aberta {
 mark {
   background: #f5c54299;
   color: inherit;
-  border-radius: 2px;
+  border-radius: 4px;
 }
 .filtros:not(:has(*)) {
   display: none;

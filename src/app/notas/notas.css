@@ -15,7 +15,7 @@
   margin-bottom: 14px;
   background: var(--bg-elev);
   border: 1px solid var(--borda);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 14px 14px 8px;
 }
 .card-nota {
@@ -43,7 +43,7 @@
 }
 .nota h4 {
   margin: 0 0 8px;
-  font-size: 17px;
+  font-size: 18px;
   font-weight: 500;
   flex: 1;
 }
@@ -83,7 +83,7 @@
   margin: 0;
   padding: 6px 34px 6px 8px;
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: 12px;
   white-space: pre-wrap;
   word-break: break-all;
 }
@@ -191,7 +191,7 @@
 mark {
   background: var(--acento-bg);
   color: var(--acento);
-  border-radius: 3px;
+  border-radius: 4px;
   padding: 0 2px;
 }
 .nota.destaque {
@@ -222,7 +222,7 @@ mark {
 .tabela {
   border-collapse: collapse;
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .tabela td {
   border: 1px solid var(--borda);
@@ -308,7 +308,7 @@ mark {
   opacity: 1;
 }
 .lp-previa .nota h4 {
-  font-size: 20px;
+  font-size: 18px;
 }
 .mini-pino {
   font-size: 11px;
@@ -340,7 +340,7 @@ mark {
   background: var(--acento-bg);
 }
 .chip.mini {
-  font-size: 10.5px;
+  font-size: 11px;
   padding: 0 7px;
 }
 .nota-tags,
@@ -356,11 +356,11 @@ mark {
   grid-column: 1 / -1;
 }
 .dialogo .tags-edit {
-  font-size: 12.5px;
+  font-size: 12px;
 }
 textarea.mono {
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .sql ::ng-deep .sq-k {
   color: var(--acento);
@@ -413,7 +413,7 @@ textarea.mono {
   margin: -8px 0 14px;
   padding: 8px 12px;
   border: 1px solid var(--acento);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--acento-bg);
   font-size: 13px;
 }
@@ -448,7 +448,7 @@ textarea.mono {
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--borda);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 12px 12px 8px;
   cursor: pointer;
   transition: border-color 0.15s, transform 0.15s;
@@ -467,7 +467,7 @@ textarea.mono {
 .card-nota h4 {
   flex: 1;
   margin: 0 0 6px;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 500;
   overflow: hidden;
   display: -webkit-box;
@@ -486,7 +486,7 @@ textarea.mono {
 .card-corpo pre {
   margin: 0 0 6px;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 12px;
   white-space: pre-wrap;
   word-break: break-all;
   color: var(--texto-2);
@@ -507,10 +507,18 @@ textarea.mono {
   padding: 0;
   background: transparent;
   border: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 .modal-nota .nota {
   margin: 0;
   padding: 0 20px 14px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.modal-nota .nota::-webkit-scrollbar-track {
+  margin: 12px 0;
 }
 .modal-nota .nota-topo {
   position: sticky;
@@ -518,14 +526,16 @@ textarea.mono {
   z-index: 3;
   margin: 0 -20px 8px;
   padding: 16px 20px 6px;
-  background: inherit;
+  background-color: inherit;
+  background-image: linear-gradient(135deg, color-mix(in srgb, var(--acento) 30%, transparent), transparent 90%);
+  border-radius: 11px 11px 0 0;
   border-bottom: 1px solid var(--borda);
 }
 .modal-nota .nota-topo .nota-tags {
   margin: 0 0 4px;
 }
 .modal-nota .nota h4 {
-  font-size: 20px;
+  font-size: 18px;
 }
 .modal-nota .acoes-nota {
   opacity: 1;
@@ -545,7 +555,7 @@ textarea.mono {
 
 .rapida {
   font-family: var(--mono);
-  font-size: 12.5px;
+  font-size: 12px;
   color: inherit;
   background: var(--acento-bg);
   border: 1px solid var(--acento);
@@ -654,7 +664,7 @@ input.rapida {
   gap: 1px;
   padding: 6px;
   border: 1px solid var(--borda);
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--bg-elev);
 }
 .grupo,
@@ -793,11 +803,11 @@ input.rapida {
 }
 .barra .ordem {
   width: auto;
-  font-size: 12.5px;
+  font-size: 12px;
 }
 .barra .btn small {
   margin-left: 4px;
-  font-size: 10.5px;
+  font-size: 11px;
   background: var(--acento);
   color: #fff;
   border-radius: 999px;
@@ -822,7 +832,7 @@ input.rapida {
   display: inline-block;
   margin-left: 4px;
   padding: 0 4px;
-  font-size: 9.5px;
+  font-size: 10px;
   font-weight: 600;
   line-height: 1.5;
   color: var(--texto-2);
@@ -843,7 +853,7 @@ input.rapida {
   border-collapse: collapse;
   margin: 0 0 6px;
   font-family: var(--mono);
-  font-size: 10.5px;
+  font-size: 11px;
   color: var(--texto-2);
 }
 .mini-tabela td {
@@ -919,7 +929,7 @@ input.rapida {
 }
 .vazio-nota p {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .filtro-tags .chip[style*='--tc'].on {

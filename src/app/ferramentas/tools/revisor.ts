@@ -117,7 +117,7 @@ const ROTULO: Record<Nivel, string> = { erro: 'Erro', alerta: 'Atenção', info:
     .rev-trecho {
       grid-column: 1 / -1;
       font-family: var(--mono);
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--texto-2);
       overflow: hidden;
       text-overflow: ellipsis;

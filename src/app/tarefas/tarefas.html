@@ -176,7 +176,7 @@
         }
       }
       @if (!selecionada()) {
-        <li class="lp-grupo">Nenhuma tarefa</li>
+        <li><div class="vazio">Nenhuma tarefa<br /><br /><button class="btn primario" (click)="nova()">+ Nova tarefa</button></div></li>
       }
     </ul>
     @if (selecionada(); as t) {

@@ -190,7 +190,10 @@
     </div>
   </section>
 } @empty {
-  <p class="vazio">Nenhum card encontrado. Cadastre um novo ou importe o JSON.</p>
+  <div class="vazio">
+    <p>Nenhum card encontrado. Cadastre um novo ou importe o JSON.</p>
+    <button class="btn primario" (click)="novo()">+ Novo card</button>
+  </div>
 }
 } @else {
   <div class="lp" [class.lado]="vista() === 'lado'">
