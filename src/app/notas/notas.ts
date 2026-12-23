@@ -8,7 +8,7 @@ import { Ui } from '../ui';
 import { Cofre } from '../cofre';
 import { Bloco, CORES, DIAS_LIXEIRA, Nota, Removida, novoId } from '../models';
 import { formatarSql } from '../ferramentas/lib/sqlfmt';
-import { realcarSql } from './sql';
+import { linguagem, realcarJson, realcarSql } from './sql';
 import { Preencher, copiarOuPreencher, partesVars } from './preencher';
 import { Item, comMarcas, lerChecklist, paraChecklist } from './checklist';
 import { gradeVazia, letraColuna, lerTsv, paraTsv } from './tabela';
@@ -65,7 +65,8 @@ export class Notas {
   protected readonly verLixeira = signal(false);
   protected readonly lixeira = this.store.lixeira;
   protected readonly DIAS_LIXEIRA = DIAS_LIXEIRA;
-  protected readonly realcar = realcarSql;
+  protected readonly linguagem = linguagem;
+  protected readonly realcar = (texto: string, l: 'sql' | 'json') => (l === 'json' ? realcarJson : realcarSql)(texto);
   protected readonly todasTags = computed(() => [...new Set(this.store.notas().flatMap((n) => n.tags ?? []))].sort((a, b) => a.localeCompare(b)));
   // células das tabelas em edição, por id do bloco
   protected readonly grades = new Map<string, string[][]>();
@@ -254,7 +255,8 @@ export class Notas {
     if (n.blocos.some((b) => b.linhas)) r.push({ i: 'raio', t: 'Nota rápida' });
     if (n.blocos.some((b) => b.tabela)) r.push({ i: '▦', t: 'Tem tabela' });
     if (n.blocos.some((b) => b.checklist)) r.push({ i: '☑', t: 'Tem checklist' });
-    if (n.blocos.some((b) => b.sql)) r.push({ i: 'SQL', t: 'Tem SQL' });
+    if (n.blocos.some((b) => linguagem(b) === 'sql')) r.push({ i: 'SQL', t: 'Tem SQL' });
+    if (n.blocos.some((b) => linguagem(b) === 'json')) r.push({ i: 'JSON', t: 'Tem JSON' });
     if (n.blocos.some((b) => b.secreto)) r.push({ i: '🔒', t: 'Tem bloco secreto' });
     if (this.temVars(n)) r.push({ i: '{ }', t: 'Tem variáveis para preencher' });
     return r;
@@ -422,7 +424,17 @@ export class Notas {
   }
 
   formatar(b: Bloco) {
-    b.conteudo = formatarSql(b.conteudo, { caixa: 'manter', indent: 2 });
+    if (linguagem(b) !== 'json') return void (b.conteudo = formatarSql(b.conteudo, { caixa: 'manter', indent: 2 }));
+    try {
+      b.conteudo = JSON.stringify(JSON.parse(b.conteudo), null, 2);
+    } catch {
+      this.ui.avisar('JSON inválido');
+    }
+  }
+
+  marcarLinguagem(b: Bloco, l: 'sql' | 'json', marcado: boolean) {
+    b.sql = marcado && l === 'sql';
+    b.json = marcado && l === 'json';
   }
 
   restaurar(r: Removida) {
@@ -493,7 +505,7 @@ export class Notas {
     return n.blocos.map((b) => ({
       id: b.id,
       label: b.label,
-      sql: !!b.sql && !b.secreto,
+      lang: b.secreto ? null : linguagem(b),
       grade: b.tabela && !b.secreto ? lerTsv(b.conteudo).slice(0, 4).map((l) => l.slice(0, 4)) : null,
       texto: b.secreto ? '•'.repeat(12) : b.tabela ? b.conteudo.replaceAll('\t', '  ') : b.checklist ? comMarcas(b.conteudo) : b.conteudo,
     }));
@@ -866,7 +878,7 @@ export class Notas {
     for (const n of notas) {
       const blocos: Bloco[] = n.blocos
         .filter((b: Bloco) => b && typeof b.conteudo === 'string')
-        .map((b: Bloco) => ({ id: novoId(), label: String(b.label ?? ''), conteudo: b.conteudo, secreto: !!b.secreto, tabela: !!b.tabela, checklist: !!b.checklist, sql: !!b.sql }));
+        .map((b: Bloco) => ({ id: novoId(), label: String(b.label ?? ''), conteudo: b.conteudo, secreto: !!b.secreto, tabela: !!b.tabela, checklist: !!b.checklist, sql: b.sql, json: b.json }));
       const tags = Array.isArray(n.tags) ? n.tags.map(String) : [];
       const cor = CORES.includes(n.cor) ? n.cor : '';
       this.store.salvarNota(await this.cofre.selar({ id: novoId(), titulo: n.titulo, blocos, tags, cor, fixada: false, atualizado: agora }));

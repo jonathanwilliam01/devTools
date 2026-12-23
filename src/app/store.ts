@@ -6,6 +6,7 @@ import { COLUNAS, Card, Config, DIAS_LIXEIRA, Dados, MENUS, Nota, Receita, Remov
 import { StatusCookie, lerCookies, salvarCookies } from './persist';
 import { Issue } from './github';
 import { guardarVersao, mudouConteudo } from './notas/versoes';
+import { linguagem } from './notas/sql';
 import { Destino, LABELS_PADRAO, LINGUAGEM_PADRAO, SIGLAS_AREA, destinoLabel, semPrefixo } from './labels';
 
 const CHAVE = 'devtools:dados';
@@ -292,7 +293,7 @@ export class Store {
     this.notas.update((l) => upsert(l, n));
     if (nova && !restaurando) {
       const b = n.blocos[0];
-      this.registro.avisar('criado', b?.checklist ? `Checklist "${n.titulo}" criado` : b?.sql ? `SQL "${n.titulo}" criado` : b?.linhas ? `Nota rápida "${n.titulo}" criada` : b?.tabela ? `Tabela "${n.titulo}" criada` : `Nota "${n.titulo}" criada`, '/notas');
+      this.registro.avisar('criado', b?.checklist ? `Checklist "${n.titulo}" criado` : b && linguagem(b) ? `${linguagem(b)!.toUpperCase()} "${n.titulo}" criado` : b?.linhas ? `Nota rápida "${n.titulo}" criada` : b?.tabela ? `Tabela "${n.titulo}" criada` : `Nota "${n.titulo}" criada`, '/notas');
     }
   }
 

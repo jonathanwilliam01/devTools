@@ -160,8 +160,8 @@
                 }
               </table>
             } @else if (b.texto) {
-              @if (b.sql) {
-                <pre class="sql" [innerHTML]="realcar(b.texto)"></pre>
+              @if (b.lang) {
+                <pre class="sql" [innerHTML]="realcar(b.texto, b.lang)"></pre>
               } @else {
                 <pre>{{ b.texto }}</pre>
               }
@@ -397,8 +397,8 @@
           <div class="copiavel" [class.retraido]="retraido(b)" (click)="clicarBloco($event, b)" (dblclick)="editarRapido(n, b)" title="Clique copia · duplo clique edita o bloco">
             @if (b.secreto) {
               <pre>{{ exibir(b) }}</pre>
-            } @else if (b.sql) {
-              <pre class="sql" [innerHTML]="realcar(b.conteudo)"></pre>
+            } @else if (linguagem(b); as lang) {
+              <pre class="sql" [innerHTML]="realcar(b.conteudo, lang)"></pre>
             } @else if (texto() === 'md') {
               <div class="md" [innerHTML]="markdown(b.conteudo)"></div>
             } @else {
@@ -470,10 +470,13 @@
             </label>
             @if (!b.tabela && !b.checklist && !b.linhas) {
               <label class="chk" title="Destaque de sintaxe SQL">
-                <input type="checkbox" [name]="'q' + b.id" [(ngModel)]="b.sql" /> SQL
+                <input type="checkbox" [name]="'q' + b.id" [ngModel]="linguagem(b) === 'sql'" (ngModelChange)="marcarLinguagem(b, 'sql', $event)" /> SQL
               </label>
-              @if (b.sql) {
-                <button type="button" class="btn mini ghost" (click)="formatar(b)" title="Formatar SQL">⇶ formatar</button>
+              <label class="chk" title="Destaque de sintaxe JSON">
+                <input type="checkbox" [name]="'j' + b.id" [ngModel]="linguagem(b) === 'json'" (ngModelChange)="marcarLinguagem(b, 'json', $event)" /> JSON
+              </label>
+              @if (linguagem(b)) {
+                <button type="button" class="btn mini ghost" (click)="formatar(b)" title="Formatar">⇶ formatar</button>
               }
             }
             <button type="button" class="btn mini ghost" (click)="duplicarBloco(f, i)" title="Duplicar bloco">⧉</button>
@@ -551,7 +554,7 @@
               <span class="dica">Enter cria o item abaixo; arraste ⠿ para mover.</span>
             </div>
           } @else {
-            <textarea [name]="'c' + b.id" [(ngModel)]="b.conteudo" [rows]="b.sql ? 8 : 3" [class.mono]="b.sql" [placeholder]="'Conteúdo copiável (aceita ' + EXEMPLO + ')'"></textarea>
+            <textarea [name]="'c' + b.id" [(ngModel)]="b.conteudo" [rows]="linguagem(b) ? 8 : 3" [class.mono]="linguagem(b)" [placeholder]="'Conteúdo copiável (aceita ' + EXEMPLO + ')'"></textarea>
           }
         </div>
         }

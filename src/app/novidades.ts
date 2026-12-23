@@ -20,6 +20,8 @@ export const NOVIDADES: Versao[] = [
       { tipo: 'melhoria', texto: 'Telas vazias ganharam ícone e botão de criar.' },
       { tipo: 'melhoria', texto: 'Tamanhos de fonte e cantos arredondados padronizados.' },
       { tipo: 'correcao', texto: 'Notas: tags não somem mais sobre notas coloridas.' },
+      { tipo: 'melhoria', texto: 'Notas: SQL é reconhecido e marcado sozinho, inclusive nas notas já salvas; dá para desmarcar.' },
+      { tipo: 'novidade', texto: 'Notas: blocos JSON com destaque de sintaxe e formatar, marcados sozinhos ou à mão.' },
     ],
   },
   {

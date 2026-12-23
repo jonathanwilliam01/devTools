@@ -25,7 +25,8 @@ export interface Bloco {
   secreto?: boolean;
   tabela?: boolean; // conteudo em TSV
   checklist?: boolean; // conteudo com uma linha "- [x] item" por item
-  sql?: boolean; // destaque de sintaxe e botão formatar
+  sql?: boolean; // destaque de sintaxe e botão formatar; sem valor = detecta
+  json?: boolean;
   linhas?: boolean; // nota rápida: cada linha é copiável
 }
 

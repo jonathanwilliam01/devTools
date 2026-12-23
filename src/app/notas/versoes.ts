@@ -1,6 +1,7 @@
 import { Bloco, Nota } from '../models';
 import { idbGet, idbSet } from '../persist';
 import { lerChecklist } from './checklist';
+import { linguagem } from './sql';
 import { lerTsv } from './tabela';
 
 // versões anteriores de cada nota ficam no IndexedDB (fora do localStorage, cookies e backup)
@@ -53,10 +54,11 @@ export function notaMarkdown(n: Nota, ler: Ler) {
     if (txt === null) continue;
     out.push('');
     if (b.label) out.push(`## ${b.label}`, '');
+    const lang = linguagem({ ...b, conteudo: txt });
     if (b.tabela) {
       const g = lerTsv(txt).map((l) => l.map((c) => c.replace(/\|/g, '\\|')));
       out.push(`| ${g[0].join(' | ')} |`, `|${g[0].map(() => ' --- ').join('|')}|`, ...g.slice(1).map((l) => `| ${l.join(' | ')} |`));
-    } else if (b.sql) out.push('```sql', txt, '```');
+    } else if (lang) out.push('```' + lang, txt, '```');
     else if (b.checklist) out.push(...lerChecklist(txt).map((i, k) => `${k + 1}. [${i.ok ? 'x' : ' '}] ${i.t}`));
     else out.push(txt);
   }
@@ -74,7 +76,7 @@ export function notaHtml(n: Nota, ler: Ler, md: (s: string) => string) {
         ? `<table>${lerTsv(txt).map((l, i) => `<tr>${l.map((c) => `<${i ? 'td' : 'th'}>${esc(c)}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</table>`
         : b.checklist
           ? `<ul style="list-style:none;padding:0">${lerChecklist(txt).map((i) => `<li>${i.ok ? '☑' : '☐'} ${esc(i.t)}</li>`).join('')}</ul>`
-          : b.sql
+          : linguagem({ ...b, conteudo: txt })
             ? `<pre>${esc(txt)}</pre>`
             : `<div class="md">${md(txt)}</div>`;
       return `${b.label ? `<h2>${esc(b.label)}</h2>` : ''}${corpo}`;
